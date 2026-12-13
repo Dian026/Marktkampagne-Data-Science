@@ -1,0 +1,78 @@
+{
+    "classification": {
+        "model": "RandomForestClassifier",
+        "evaluation": "group_based_test",
+        "split_method": "GroupShuffleSplit",
+        "test_size": 0.2,
+        "n_train": 1792,
+        "n_test": 448,
+        "features": [
+            "age",
+            "income",
+            "kidhome",
+            "teenhome",
+            "recency",
+            "num_deals",
+            "num_web",
+            "num_catalog",
+            "num_store",
+            "web_visits_month",
+            "Kampagne_1_Akzeptiert",
+            "Kampagne_2_Akzeptiert",
+            "Kampagne_3_Akzeptiert",
+            "Kampagne_4_Akzeptiert",
+            "Kampagne_5_Akzeptiert",
+            "education",
+            "marital_status"
+        ],
+        "accuracy": 0.8192,
+        "precision": 0.3846,
+        "recall": 0.7018,
+        "f1_score": 0.4969,
+        "roc_auc": 0.8816
+    },
+    "clustering": {
+        "model": "KMeans",
+        "evaluation": "training_data",
+        "n_clusters": 2,
+        "n_customers": 2240,
+        "features": [
+            "age",
+            "income",
+            "kidhome",
+            "teenhome",
+            "recency",
+            "num_deals",
+            "num_web",
+            "num_catalog",
+            "num_store",
+            "web_visits_month",
+            "education",
+            "marital_status"
+        ],
+        "cluster_distribution": {
+            "0": 1110,
+            "1": 1130
+        },
+        "silhouette_score": 0.2289
+    },
+    "regression": {
+        "model": "RandomForestRegressor",
+        "evaluation": "group_based_test",
+        "split_method": "GroupShuffleSplit",
+        "test_size": 0.2,
+        "n_train": 1792,
+        "n_test": 448,
+        "features": [
+            "age",
+            "income",
+            "kidhome",
+            "teenhome",
+            "education",
+            "marital_status"
+        ],
+        "r2_score": 0.7509,
+        "mae": 203.8,
+        "rmse": 292.18
+    }
+}

@@ -1,0 +1,142 @@
+{
+    "metadata": {
+        "dataset": "Marktkampagne.csv",
+        "n_customers": 2240,
+        "n_clusters": 2,
+        "statistical_analysis": {
+            "fisher_test": "two-sided",
+            "multiple_testing_correction": "Bonferroni",
+            "number_of_tests": 6,
+            "alpha": 0.05,
+            "bonferroni_threshold": 0.008333333333333333
+        },
+        "bootstrap": {
+            "method": "Resampling with replacement",
+            "n_iterations": 30,
+            "random_state": 42,
+            "comparison_metric": "Adjusted Rand Index",
+            "comparison": "Bootstrap clustering labels versus original model labels on all original customers"
+        }
+    },
+    "cluster_profiles": {
+        "0": {
+            "n_customers": 1110,
+            "age_mean": 46.86,
+            "income_mean": 68710.88,
+            "kidhome_mean": 0.06,
+            "teenhome_mean": 0.53,
+            "recency_mean": 49.64,
+            "num_deals_mean": 2.12,
+            "num_web_mean": 5.64,
+            "num_catalog_mean": 4.68,
+            "num_store_mean": 8.15,
+            "web_visits_month_mean": 3.94,
+            "total_spending_mean": 1075.5
+        },
+        "1": {
+            "n_customers": 1130,
+            "age_mean": 41.43,
+            "income_mean": 35454.06,
+            "kidhome_mean": 0.82,
+            "teenhome_mean": 0.48,
+            "recency_mean": 48.59,
+            "num_deals_mean": 2.53,
+            "num_web_mean": 2.56,
+            "num_catalog_mean": 0.68,
+            "num_store_mean": 3.47,
+            "web_visits_month_mean": 6.67,
+            "total_spending_mean": 144.41
+        }
+    },
+    "campaign_tests": [
+        {
+            "campaign": "Kampagne_1_Akzeptiert",
+            "accepted_cluster_0": 137,
+            "accepted_cluster_1": 7,
+            "acceptance_rate_cluster_0_pct": 12.34,
+            "acceptance_rate_cluster_1_pct": 0.62,
+            "difference_percentage_points": 11.72,
+            "odds_ratio": 0.044270105,
+            "p_value": 8.3684948e-35,
+            "p_value_bonferroni": 5.0210969e-34,
+            "significant_after_correction": true
+        },
+        {
+            "campaign": "Kampagne_2_Akzeptiert",
+            "accepted_cluster_0": 28,
+            "accepted_cluster_1": 2,
+            "acceptance_rate_cluster_0_pct": 2.52,
+            "acceptance_rate_cluster_1_pct": 0.18,
+            "difference_percentage_points": 2.35,
+            "odds_ratio": 0.068515704,
+            "p_value": 3.2650195e-07,
+            "p_value_bonferroni": 1.9590117e-06,
+            "significant_after_correction": true
+        },
+        {
+            "campaign": "Kampagne_3_Akzeptiert",
+            "accepted_cluster_0": 80,
+            "accepted_cluster_1": 83,
+            "acceptance_rate_cluster_0_pct": 7.21,
+            "acceptance_rate_cluster_1_pct": 7.35,
+            "difference_percentage_points": -0.14,
+            "odds_ratio": 1.0206543,
+            "p_value": 0.93524203,
+            "p_value_bonferroni": 1.0,
+            "significant_after_correction": false
+        },
+        {
+            "campaign": "Kampagne_4_Akzeptiert",
+            "accepted_cluster_0": 146,
+            "accepted_cluster_1": 21,
+            "acceptance_rate_cluster_0_pct": 13.15,
+            "acceptance_rate_cluster_1_pct": 1.86,
+            "difference_percentage_points": 11.29,
+            "odds_ratio": 0.12502934,
+            "p_value": 1.2758792e-26,
+            "p_value_bonferroni": 7.6552753e-26,
+            "significant_after_correction": true
+        },
+        {
+            "campaign": "Kampagne_5_Akzeptiert",
+            "accepted_cluster_0": 163,
+            "accepted_cluster_1": 0,
+            "acceptance_rate_cluster_0_pct": 14.68,
+            "acceptance_rate_cluster_1_pct": 0.0,
+            "difference_percentage_points": 14.68,
+            "odds_ratio": 0.0,
+            "p_value": 3.0422505e-53,
+            "p_value_bonferroni": 1.8253503e-52,
+            "significant_after_correction": true
+        },
+        {
+            "campaign": "Antwort_Letzte_Kampagne",
+            "accepted_cluster_0": 215,
+            "accepted_cluster_1": 119,
+            "acceptance_rate_cluster_0_pct": 19.37,
+            "acceptance_rate_cluster_1_pct": 10.53,
+            "difference_percentage_points": 8.84,
+            "odds_ratio": 0.48998229,
+            "p_value": 4.9416988e-09,
+            "p_value_bonferroni": 2.9650193e-08,
+            "significant_after_correction": true
+        }
+    ],
+    "bootstrap_stability": {
+        "n_iterations": 30,
+        "random_state": 42,
+        "ari_mean": 0.93,
+        "ari_median": 0.929,
+        "ari_min": 0.8688,
+        "ari_max": 0.9929,
+        "ari_std": 0.0305,
+        "mean_cluster_0_share_pct": 49.94,
+        "mean_cluster_1_share_pct": 50.06
+    },
+    "interpretation_notes": [
+        "Fisher tests identify associations, not causal relationships.",
+        "Bootstrap stability measures reproducibility under resampling of the same dataset; it is not external validation on new customers.",
+        "Kampagne_3_Akzeptiert is not statistically significant after Bonferroni correction.",
+        "Campaign 5 should be interpreted cautiously because cluster 1 contains very few acceptances."
+    ]
+}

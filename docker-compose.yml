@@ -1,0 +1,43 @@
+﻿# Startet die API und die Streamlit-Oberfläche gemeinsam:
+#   docker compose up --build
+#
+# API:        http://localhost:8000/docs
+# Streamlit:  http://localhost:8501
+
+services:
+  api:
+    build: .
+    image: marktkampagne-api:latest
+    ports:
+      - "127.0.0.1:8000:8000"
+    # MySQL läuft auf dem eigenen Rechner. Im Container bedeutet "localhost"
+    # der Container selbst, deshalb wird host.docker.internal verwendet.
+    # Das Passwort steht in der Datei .env (nicht in Git einchecken).
+    environment:
+      DB_HOST: host.docker.internal
+      DB_PORT: ${DB_PORT:-3306}
+      DB_USER: ${DB_USER:-marktkampagne_test}
+      DB_PASSWORD: ${DB_PASSWORD:?Bitte DB_PASSWORD in der Datei .env setzen}
+      DB_NAME: ${DB_NAME:-marktkampagne_db}
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:8000/health', timeout=3)"]
+      interval: 15s
+      timeout: 5s
+      retries: 5
+      start_period: 20s
+    restart: unless-stopped
+
+  streamlit:
+    build: ./streamlit_app
+    image: marktkampagne-streamlit:latest
+    ports:
+      - "127.0.0.1:8501:8501"
+    environment:
+      # Im Compose-Netzwerk heißt die API "api" (nicht localhost)
+      API_URL: http://api:8000
+    depends_on:
+      api:
+        condition: service_healthy
+    restart: unless-stopped

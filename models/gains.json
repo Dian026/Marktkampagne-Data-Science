@@ -1,0 +1,101 @@
+{
+    "model": "RandomForestClassifier",
+    "evaluation": "group_based_test",
+    "split_method": "GroupShuffleSplit",
+    "test_size": 0.2,
+    "n_test": 448,
+    "n_acceptances": 57,
+    "base_rate_pct": 12.72,
+    "roc_auc": 0.8816,
+    "curve": [
+        {
+            "customers_pct": 0,
+            "captured_acceptances_pct": 0,
+            "random_baseline_pct": 0
+        },
+        {
+            "customers_pct": 10,
+            "captured_acceptances_pct": 57.89,
+            "random_baseline_pct": 10
+        },
+        {
+            "customers_pct": 20,
+            "captured_acceptances_pct": 68.42,
+            "random_baseline_pct": 20
+        },
+        {
+            "customers_pct": 30,
+            "captured_acceptances_pct": 82.46,
+            "random_baseline_pct": 30
+        },
+        {
+            "customers_pct": 40,
+            "captured_acceptances_pct": 91.23,
+            "random_baseline_pct": 40
+        },
+        {
+            "customers_pct": 50,
+            "captured_acceptances_pct": 92.98,
+            "random_baseline_pct": 50
+        },
+        {
+            "customers_pct": 60,
+            "captured_acceptances_pct": 94.74,
+            "random_baseline_pct": 60
+        },
+        {
+            "customers_pct": 70,
+            "captured_acceptances_pct": 94.74,
+            "random_baseline_pct": 70
+        },
+        {
+            "customers_pct": 80,
+            "captured_acceptances_pct": 98.25,
+            "random_baseline_pct": 80
+        },
+        {
+            "customers_pct": 90,
+            "captured_acceptances_pct": 98.25,
+            "random_baseline_pct": 90
+        },
+        {
+            "customers_pct": 100,
+            "captured_acceptances_pct": 100.0,
+            "random_baseline_pct": 100
+        }
+    ],
+    "lift_table": [
+        {
+            "top_pct": 10,
+            "n_customers": 45,
+            "n_acceptances": 33,
+            "capture_pct": 57.89,
+            "acceptance_rate_pct": 73.33,
+            "lift": 5.76
+        },
+        {
+            "top_pct": 20,
+            "n_customers": 90,
+            "n_acceptances": 39,
+            "capture_pct": 68.42,
+            "acceptance_rate_pct": 43.33,
+            "lift": 3.41
+        },
+        {
+            "top_pct": 30,
+            "n_customers": 135,
+            "n_acceptances": 47,
+            "capture_pct": 82.46,
+            "acceptance_rate_pct": 34.81,
+            "lift": 2.74
+        },
+        {
+            "top_pct": 50,
+            "n_customers": 224,
+            "n_acceptances": 53,
+            "capture_pct": 92.98,
+            "acceptance_rate_pct": 23.66,
+            "lift": 1.86
+        }
+    ]
+}
