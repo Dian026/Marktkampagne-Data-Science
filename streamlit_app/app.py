@@ -7,6 +7,7 @@ FastAPI-Anwendung und zeigt die Ergebnisse an.
 import json
 import os
 
+import altair as alt
 import pandas as pd
 import requests
 import streamlit as st
@@ -49,6 +50,44 @@ def de(value: float, digits: int = 2) -> str:
 
 def de_pct(probability: float) -> str:
     return f"{de(probability * 100, 1)} %"
+
+
+BLUE = "#0068c9"
+LIGHT_BLUE = "#83c9ff"
+
+# Deutsche Anzeige der Hinweise aus cluster_stats.json (die Datei bleibt unverändert).
+NOTES_DE = {
+    "Fisher tests identify associations, not causal relationships.": (
+        "Fisher-Tests zeigen Zusammenhänge, aber keine kausalen Beziehungen."
+    ),
+    "Bootstrap stability measures reproducibility under resampling of the "
+    "same dataset; it is not external validation on new customers.": (
+        "Die Bootstrap-Stabilität misst die Reproduzierbarkeit bei wiederholter "
+        "Stichprobenziehung aus demselben Datensatz; sie ist keine externe "
+        "Validierung mit neuen Kundendaten."
+    ),
+    "Kampagne_3_Akzeptiert is not statistically significant after "
+    "Bonferroni correction.": (
+        "Kampagne 3 ist nach der Bonferroni-Korrektur nicht statistisch "
+        "signifikant."
+    ),
+    "Campaign 5 should be interpreted cautiously because cluster 1 contains "
+    "very few acceptances.": (
+        "Kampagne 5 sollte vorsichtig interpretiert werden, da Cluster 1 "
+        "sehr wenige Kampagnenannahmen enthält."
+    ),
+}
+
+
+def translate_note(note: str) -> str:
+    return NOTES_DE.get(note, note)
+
+
+def campaign_label(name: str) -> str:
+    """Kurze Bezeichnung für Diagramme (die Tabelle behält die Originalnamen)."""
+    if name == "Antwort_Letzte_Kampagne":
+        return "Letzte Kampagne"
+    return name.replace("_Akzeptiert", "").replace("_", " ")
 
 
 def call_api(method: str, path: str, **kwargs):
@@ -535,10 +574,23 @@ with tab_metrics:
             ],
         })
 
-        st.bar_chart(
-            classification_chart,
-            x="Kennzahl",
-            y="Wert (%)",
+        st.altair_chart(
+            alt.Chart(classification_chart)
+            .mark_bar(color=BLUE)
+            .encode(
+                x=alt.X(
+                    "Kennzahl:N",
+                    sort=None,
+                    title=None,
+                    axis=alt.Axis(labelAngle=0),
+                ),
+                y=alt.Y("Wert (%):Q", scale=alt.Scale(domain=[0, 100])),
+                tooltip=[
+                    "Kennzahl",
+                    alt.Tooltip("Wert (%):Q", format=".2f"),
+                ],
+            )
+            .properties(height=300, width="container")
         )
 
         st.info(
@@ -706,10 +758,40 @@ with tab_metrics:
             }
         )
 
-        st.line_chart(
-            curve_df,
-            x="Angesprochene Kunden (%)",
-            y=["Erfasste Annahmen (%)", "Zufallsauswahl (%)"],
+        curve_names = ["Erfasste Annahmen (%)", "Zufallsauswahl (%)"]
+        curve_long = curve_df.melt(
+            id_vars="Angesprochene Kunden (%)",
+            value_vars=curve_names,
+            var_name="Kurve",
+            value_name="Anteil (%)",
+        )
+
+        st.altair_chart(
+            alt.Chart(curve_long)
+            .mark_line(point=True)
+            .encode(
+                x=alt.X(
+                    "Angesprochene Kunden (%):Q",
+                    scale=alt.Scale(domain=[0, 100]),
+                    axis=alt.Axis(values=list(range(0, 101, 10))),
+                ),
+                y=alt.Y(
+                    "Anteil (%):Q",
+                    scale=alt.Scale(domain=[0, 100]),
+                    title="Anteil der erfassten Annahmen (%)",
+                ),
+                color=alt.Color(
+                    "Kurve:N",
+                    scale=alt.Scale(domain=curve_names, range=[BLUE, LIGHT_BLUE]),
+                    legend=alt.Legend(orient="bottom", title=None),
+                ),
+                tooltip=[
+                    "Kurve",
+                    "Angesprochene Kunden (%)",
+                    alt.Tooltip("Anteil (%):Q", format=".2f"),
+                ],
+            )
+            .properties(height=350, width="container")
         )
 
         st.caption(
@@ -731,7 +813,7 @@ with tab_metrics:
         )
 
         st.markdown("#### Lift nach Zielgruppengroesse")
-        st.dataframe(lift_df, use_container_width=True, hide_index=True)
+        st.dataframe(lift_df, width="stretch", hide_index=True)
 
         st.info(
             "Interpretation: Die Priorisierung der 10 % Kunden mit den "
@@ -798,7 +880,7 @@ with tab_metrics:
 
             importance_df = importance_df.sort_values(
                 "importance",
-                ascending=True,
+                ascending=False,
             )
 
             chart_df = importance_df[
@@ -810,11 +892,27 @@ with tab_metrics:
                 }
             )
 
-            st.bar_chart(
-                chart_df,
-                x="Wichtigkeit (%)",
-                y="Variable",
-                horizontal=True,
+            st.altair_chart(
+                alt.Chart(chart_df)
+                .mark_bar(color=BLUE)
+                .encode(
+                    x=alt.X(
+                       "Wichtigkeit (%):Q",
+                       title="Wichtigkeit (%)",
+                       axis=alt.Axis(tickMinStep=2),
+                     ),
+                    y=alt.Y(
+                        "Variable:N",
+                        sort="-x",
+                        title=None,
+                        axis=alt.Axis(labelLimit=260),
+                    ),
+                    tooltip=[
+                        "Variable",
+                        alt.Tooltip("Wichtigkeit (%):Q", format=".2f"),
+                    ],
+                )
+                .properties(height=26 * len(chart_df), width="container")
             )
 
             st.dataframe(
@@ -1050,23 +1148,54 @@ with tab_cluster:
 
             st.markdown("#### Annahmequoten im Vergleich")
 
+            campaign_order = [
+                campaign_label(item["campaign"]) for item in campaigns
+            ]
             acceptance_chart = pd.DataFrame(
-                {
-                    "Kampagne": [
-                        item["campaign"] for item in campaigns
-                    ],
-                    "Cluster 0": [
-                        item["acceptance_rate_cluster_0_pct"]
-                        for item in campaigns
-                    ],
-                    "Cluster 1": [
-                        item["acceptance_rate_cluster_1_pct"]
-                        for item in campaigns
-                    ],
-                }
-            ).set_index("Kampagne")
+                [
+                    {
+                        "Kampagne": campaign_label(item["campaign"]),
+                        "Cluster": f"Cluster {cluster_id}",
+                        "Annahmequote (%)": item[
+                            f"acceptance_rate_cluster_{cluster_id}_pct"
+                        ],
+                    }
+                    for item in campaigns
+                    for cluster_id in (0, 1)
+                ]
+            )
 
-            st.bar_chart(acceptance_chart)
+            st.altair_chart(
+                alt.Chart(acceptance_chart)
+                .mark_bar()
+                .encode(
+                    x=alt.X(
+                        "Kampagne:N",
+                        sort=campaign_order,
+                        title=None,
+                        axis=alt.Axis(labelAngle=0),
+                    ),
+                    xOffset=alt.XOffset("Cluster:N"),
+                    y=alt.Y(
+                        "Annahmequote (%):Q",
+                        scale=alt.Scale(domain=[0, 25]),
+                    ),
+                    color=alt.Color(
+                        "Cluster:N",
+                        scale=alt.Scale(
+                            domain=["Cluster 0", "Cluster 1"],
+                            range=[BLUE, LIGHT_BLUE],
+                        ),
+                        legend=alt.Legend(orient="bottom", title=None),
+                    ),
+                    tooltip=[
+                        "Kampagne",
+                        "Cluster",
+                        alt.Tooltip("Annahmequote (%):Q", format=".2f"),
+                    ],
+                )
+                .properties(height=320, width="container")
+            )
 
             st.divider()
 
@@ -1115,7 +1244,7 @@ with tab_cluster:
             st.markdown("### Statistische Hinweise")
 
             for note in stats["interpretation_notes"]:
-                st.info(note)
+                st.info(translate_note(note))
 
             st.caption(
                 "Quelle: cluster_stats.json – "

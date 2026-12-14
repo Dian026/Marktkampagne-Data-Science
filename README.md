@@ -26,7 +26,23 @@ Machine-Learning-Anwendung zur Kundenanalyse im Marketing: Kampagnenannahme vorh
 
 *Die Modellbewertung erfolgt mit `GroupShuffleSplit` (80 % Training, 20 % Test). Identische Kundenprofile werden anhand ihrer Modellvariablen gruppiert und nicht auf Trainings- und Testdaten verteilt. Dadurch wird eine Überschneidung identischer Profile zwischen beiden Datensätzen vermieden. Details in [Abschnitt 7.3](#73-ergebnisse-der-modellbewertung).*
 
-<!-- ![Streamlit-Oberfläche](docs/streamlit_demo.png) -->
+![Streamlit-Oberfläche](docs/screenshots/streamlit_02_einzelprognose_ergebnis.png)
+
+<details>
+<summary>Weitere Screenshots der Streamlit-Oberfläche</summary>
+
+| Bereich | Screenshot |
+|---|---|
+| Batch-Analyse (CSV) | ![Batch](docs/screenshots/streamlit_03_batch_csv.png) |
+| Vorhersage-Historie (MySQL) | ![Verlauf](docs/screenshots/streamlit_04_verlauf_alle_vorhersagen.png) |
+| Modellkennzahlen | ![Kennzahlen](docs/screenshots/streamlit_06_modellkennzahlen_klassifikation.png) |
+| Gains und Lift | ![Gains](docs/screenshots/streamlit_08_gains_lift_analyse.png) |
+| Feature Importance | ![Feature Importance](docs/screenshots/streamlit_09_feature_importance.png) |
+| Clusteranalyse | ![Cluster](docs/screenshots/streamlit_11_clusteranalyse_empfehlungen.png) |
+| Kampagnenannahme nach Cluster | ![Kampagnen](docs/screenshots/streamlit_12_clusteranalyse_kampagnenannahme.png) |
+| Stabilität der Cluster | ![Stabilität](docs/screenshots/streamlit_13_clusteranalyse_stabilitaet.png) |
+
+</details>
 
 ## Schnellstart mit Docker Compose
 
