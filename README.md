@@ -71,15 +71,28 @@ Machine-Learning-Anwendung zur Kundenanalyse im Marketing: Kampagnenannahme vorh
 
 **Voraussetzungen:** Docker Desktop sowie ein laufender MySQL-Server mit der Datenbank `marktkampagne_db`, den Tabellen und den Kundendaten (siehe [Abschnitt 5.5](#55-datenbank-konfigurieren) und [Abschnitt 8](#8-mysql-datenbank)).
 
+### Anwendung starten
+
+Die `.env.example`-Datei kopieren und die Zugangsdaten für den MySQL-Server in `.env` eintragen:
+
 ```powershell
-Copy-Item .env.example .env      # danach DB_USER und DB_PASSWORD in .env eintragen
+Copy-Item .env.example .env
+```
+
+Anschließend beide Dienste starten:
+
+```powershell
 docker compose up -d --build
 ```
 
-| Dienst | Adresse |
-|---|---|
-| Streamlit-Oberfläche | http://localhost:8501 |
-| API-Dokumentation (Swagger UI) | http://localhost:8000/docs |
+### Verfügbare Dienste
+
+| Dienst | Beschreibung | Adresse |
+|---|---|---|
+| Streamlit | Benutzeroberfläche für Vorhersagen und Auswertungen | [http://localhost:8501](http://localhost:8501) |
+| FastAPI | REST-API und interaktive API-Dokumentation | [http://localhost:8000/docs](http://localhost:8000/docs) |
+
+### Systemarchitektur
 
 ```mermaid
 flowchart LR
@@ -90,6 +103,55 @@ flowchart LR
 ```
 
 Weitere Informationen: [Abschnitt 10](#10-docker-containerisierung-und-bereitstellung).
+
+## Docker Hub – Image herunterladen und starten
+
+Das FastAPI-Docker-Image ist öffentlich auf Docker Hub verfügbar:
+
+[Docker Hub – dian026/marktkampagne-api](https://hub.docker.com/r/dian026/marktkampagne-api)
+
+**1. Image herunterladen**
+
+```powershell
+docker pull dian026/marktkampagne-api:1.0
+```
+
+**2. Umgebungsvariablen konfigurieren**
+
+Die Datei `.env.example` als `.env` kopieren und die Zugangsdaten für den MySQL-Server eintragen:
+
+```powershell
+Copy-Item .env.example .env
+```
+
+Mindestens folgende Variablen müssen korrekt gesetzt sein:
+
+- `DB_USER`
+- `DB_PASSWORD`
+- `DB_NAME`
+- `DB_PORT`
+
+**3. API-Container starten**
+
+```powershell
+docker run -d `
+  --name marktkampagne-api `
+  --restart unless-stopped `
+  --add-host=host.docker.internal:host-gateway `
+  --env-file .env `
+  -e DB_HOST=host.docker.internal `
+  -p 127.0.0.1:8000:8000 `
+  dian026/marktkampagne-api:1.0
+```
+
+**4. API überprüfen**
+
+- Swagger UI: http://localhost:8000/docs
+- Health Check: http://localhost:8000/health
+
+**Hinweis:** Der API-Container benötigt einen erreichbaren MySQL-Server mit der Datenbank `marktkampagne_db`. Das Image enthält nur die FastAPI-Anwendung. Die Streamlit-Oberfläche wird weiterhin über Docker Compose aus den lokalen Projektdateien gestartet.
+
+Falls der API-Port 8000 bereits durch einen anderen Container belegt ist, muss dieser zunächst gestoppt werden.
 
 ## Inhaltsverzeichnis
 
