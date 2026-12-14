@@ -31,16 +31,39 @@ Machine-Learning-Anwendung zur Kundenanalyse im Marketing: Kampagnenannahme vorh
 <details>
 <summary>Weitere Screenshots der Streamlit-Oberfläche</summary>
 
-| Bereich | Screenshot |
-|---|---|
-| Batch-Analyse (CSV) | ![Batch](docs/screenshots/streamlit_03_batch_csv.png) |
-| Vorhersage-Historie (MySQL) | ![Verlauf](docs/screenshots/streamlit_04_verlauf_alle_vorhersagen.png) |
-| Modellkennzahlen | ![Kennzahlen](docs/screenshots/streamlit_06_modellkennzahlen_klassifikation.png) |
-| Gains und Lift | ![Gains](docs/screenshots/streamlit_08_gains_lift_analyse.png) |
-| Feature Importance | ![Feature Importance](docs/screenshots/streamlit_09_feature_importance.png) |
-| Clusteranalyse | ![Cluster](docs/screenshots/streamlit_11_clusteranalyse_empfehlungen.png) |
-| Kampagnenannahme nach Cluster | ![Kampagnen](docs/screenshots/streamlit_12_clusteranalyse_kampagnenannahme.png) |
-| Stabilität der Cluster | ![Stabilität](docs/screenshots/streamlit_13_clusteranalyse_stabilitaet.png) |
+### Einzelprognose
+
+![Formular zur Einzelprognose](docs/screenshots/streamlit_01_einzelprognose_formular.png)
+
+### Batch-Analyse und Vorhersageverlauf
+
+![Batch-Analyse (CSV)](docs/screenshots/streamlit_03_batch_csv.png)
+
+![Vorhersage-Historie (MySQL)](docs/screenshots/streamlit_04_verlauf_alle_vorhersagen.png)
+
+![Neueste Vorhersagen](docs/screenshots/streamlit_05_verlauf_neueste_vorhersagen.png)
+
+### Modellkennzahlen und Evaluation
+
+![Modellkennzahlen Klassifikation](docs/screenshots/streamlit_06_modellkennzahlen_klassifikation.png)
+
+![Modellkennzahlen Clustering und Regression](docs/screenshots/streamlit_07_modellkennzahlen_clustering_regression.png)
+
+![Gains- und Lift-Analyse](docs/screenshots/streamlit_08_gains_lift_analyse.png)
+
+### Feature Importance
+
+![Feature Importance](docs/screenshots/streamlit_09_feature_importance.png)
+
+### Clusteranalyse
+
+![Clusterprofile](docs/screenshots/streamlit_10_clusteranalyse_profile.png)
+
+![Clusterempfehlungen](docs/screenshots/streamlit_11_clusteranalyse_empfehlungen.png)
+
+![Kampagnenannahme nach Cluster](docs/screenshots/streamlit_12_clusteranalyse_kampagnenannahme.png)
+
+![Stabilität der Cluster](docs/screenshots/streamlit_13_clusteranalyse_stabilitaet.png)
 
 </details>
 
