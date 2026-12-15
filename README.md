@@ -1,4 +1,4 @@
-# Marktkampagne – Machine Learning Anwendung
+﻿# Marktkampagne – Machine Learning Anwendung
 
 ![FastAPI](https://img.shields.io/badge/API-FastAPI-009688)
 ![Streamlit](https://img.shields.io/badge/UI-Streamlit-FF4B4B)
@@ -190,6 +190,22 @@ Das Projekt besteht aus einer REST-API mit FastAPI und einer interaktiven Benutz
 
 Die Anwendung speichert Vorhersagen in einer MySQL-Datenbank und kann mit Docker Compose gestartet werden.
 
+
+### Datenquelle
+
+Der für dieses Projekt verwendete CSV-Datensatz basiert auf dem Kaggle-Datensatz **„Customer Personality Analysis“**.
+
+**Originalquelle:**  
+[Customer Personality Analysis – Kaggle](https://www.kaggle.com/datasets/imakash3011/customer-personality-analysis)
+
+**Datenaufbereitung und Anpassungen:**
+- Der ursprüngliche Datensatz wurde ins Deutsche übersetzt.
+- Die Daten wurden leicht angepasst.
+- Die verwendete CSV-Datei dient als Grundlage für die Datenanalyse und die Entwicklung der Machine-Learning-Modelle.
+
+**Hinweis:** Die verwendete CSV-Datei ist keine unveränderte Kopie des ursprünglichen Kaggle-Datensatzes.
+
+
 ### Verwendete Machine-Learning-Modelle
 
 - **RandomForestClassifier:** Vorhersage, ob ein Kunde eine Marketingkampagne annehmen wird, einschließlich der entsprechenden Wahrscheinlichkeit.
@@ -269,7 +285,7 @@ marktkampagne_api/
 
 ## 4. Verfügbare API-Endpunkte
 
-**Hinweis zum Datensatz:** Die Datei `data/Marktkampagne.csv` ist nicht Bestandteil des Git-Repositories und muss separat bereitgestellt werden. Vor der Ausführung der Import- oder Trainingsskripte muss sie im Verzeichnis `data/` abgelegt werden.
+
 
 ### Vorhersagen
 
