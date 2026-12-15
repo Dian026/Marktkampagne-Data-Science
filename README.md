@@ -149,7 +149,22 @@ docker run -d `
 - Swagger UI: http://localhost:8000/docs
 - Health Check: http://localhost:8000/health
 
-**Hinweis:** Der API-Container benötigt einen erreichbaren MySQL-Server mit der Datenbank `marktkampagne_db`. Das Image enthält nur die FastAPI-Anwendung. Die Streamlit-Oberfläche wird weiterhin über Docker Compose aus den lokalen Projektdateien gestartet.
+**Hinweis:** Beide Docker-Images sind öffentlich auf Docker Hub verfügbar. Für den gemeinsamen Betrieb von FastAPI und Streamlit wird Docker Compose empfohlen. Compose richtet das interne Netzwerk automatisch ein und verbindet Streamlit mit der API über `http://api:8000`.
+
+Die Images können auch separat heruntergeladen werden:
+
+```powershell
+docker pull dian026/marktkampagne-api:1.0
+docker pull dian026/marktkampagne-streamlit:1.0
+```
+
+Für den gemeinsamen Start aus dem Projektverzeichnis:
+
+```powershell
+docker compose up -d
+```
+
+Voraussetzung ist eine korrekt konfigurierte `.env`-Datei mit den Zugangsdaten für den MySQL-Server.
 
 Falls der API-Port 8000 bereits durch einen anderen Container belegt ist, muss dieser zunächst gestoppt werden.
 
