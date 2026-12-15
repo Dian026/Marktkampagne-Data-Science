@@ -193,6 +193,7 @@ def health():
         "models": model_status,
     }
 
+
 # Modellkennzahlen abrufen
 @app.get("/metrics", tags=["system"])
 def metrics():
@@ -204,9 +205,13 @@ def metrics():
             detail="metrics.json nicht gefunden.",
         )
 
-    return json.loads(path.read_text(encoding="utf-8"))
-
-
+    try:
+        return json.loads(path.read_text(encoding="utf-8"))
+    except json.JSONDecodeError:
+        raise HTTPException(
+            status_code=500,
+            detail="metrics.json enthält ungültiges JSON.",
+        )
 
 # Kampagnenannahme vorhersagen und Ergebnis speichern
 @app.post(
