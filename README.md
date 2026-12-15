@@ -1,4 +1,4 @@
-﻿# Marktkampagne – Machine Learning Anwendung
+# Marktkampagne – Machine Learning Anwendung
 
 ![FastAPI](https://img.shields.io/badge/API-FastAPI-009688)
 ![Streamlit](https://img.shields.io/badge/UI-Streamlit-FF4B4B)
@@ -21,7 +21,7 @@ Machine-Learning-Anwendung zur Kundenanalyse im Marketing: Kampagnenannahme vorh
 | Regression: Gesamtausgaben | R² 0,7509 · MAE 203,80 |
 | Statistik | Fisher-Exakt-Tests mit Bonferroni-Korrektur: 5 von 6 Kampagnen signifikant |
 | Erklärbarkeit | Feature Importance für 17 Eingangsmerkmale des Klassifikationsmodells |
-| Qualitätssicherung | 27 automatisierte Tests (Pytest), 27 bestanden, 0 fehlgeschlagen (13.12.2026) |
+| Qualitätssicherung | 27 automatisierte Tests (Pytest), 27 bestanden, 0 fehlgeschlagen (15.12.2026) |
 | Bereitstellung | FastAPI · Streamlit · MySQL · Docker Compose |
 
 *Die Modellbewertung erfolgt mit `GroupShuffleSplit` (80 % Training, 20 % Test). Identische Kundenprofile werden anhand ihrer Modellvariablen gruppiert und nicht auf Trainings- und Testdaten verteilt. Dadurch wird eine Überschneidung identischer Profile zwischen beiden Datensätzen vermieden. Details in [Abschnitt 7.3](#73-ergebnisse-der-modellbewertung).*
@@ -760,7 +760,7 @@ Alle automatisierten Tests starten:
 
 ### 9.3 Testergebnisse
 
-**Letzter erfolgreicher Testlauf am 13.12.2026:**
+**Letzter erfolgreicher Testlauf am 15.12.2026:**
 
 | Kennzahl | Ergebnis |
 |---|---:|
@@ -999,7 +999,7 @@ Folgende Funktionen wurden überprüft:
 - Automatisierte API-Tests mit Pytest
 - Docker-Compose-Betrieb mit API und Streamlit
 
-**Testergebnis (13.12.2026):** 27 erfolgreiche Tests, 0 fehlgeschlagene Tests, 1 Deprecation-Warnung.
+**Testergebnis (15.12.2026):** 27 erfolgreiche Tests, 0 fehlgeschlagene Tests, 3 Warnungen.
 
 **Docker-Status:** Beide Services (API und Streamlit) wurden erfolgreich gebaut und gestartet. Die API wurde über den Health-Endpunkt überprüft.
 
