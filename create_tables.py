@@ -4,7 +4,7 @@ from app import models_db
 
 
 def create_tables():
-    """Create the database tables defined in models_db.py."""
+    """Erstellt die in models_db.py definierten Datenbanktabellen."""
     Base.metadata.create_all(bind=engine)
     print("MySQL tables created successfully (if they did not exist).")
 
