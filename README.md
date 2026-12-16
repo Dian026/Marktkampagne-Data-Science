@@ -6,63 +6,55 @@ Dieses Projekt analysiert Kundendaten, um das Kaufverhalten, die Kundensegmente 
 
 Ziel ist es, mithilfe von Data Science und Machine Learning aussagekräftige Erkenntnisse zu gewinnen und datenbasierte Marketingentscheidungen zu unterstützen.
 
-Das Projekt umfasst die Datenbereinigung, die explorative Datenanalyse (EDA), die Entwicklung von drei Machine-Learning-Modellen sowie deren Bereitstellung über eine REST-API mit FastAPI. Zusätzlich wurden ausgewählte Regressionsmodelle mit KNIME umgesetzt und mit den Python-Ergebnissen verglichen.
+Das Projekt umfasst die Datenbereinigung, die explorative Datenanalyse (EDA), die Entwicklung von drei Machine-Learning-Modellen sowie deren Bereitstellung über eine REST-API mit FastAPI.
 
 **Datengrundlage:**
-
 - 2.240 Kunden
 - 27 ursprüngliche Variablen
 - Informationen zu Demografie, Einkommen, Kaufverhalten und Marketingkampagnen
 
 ## 2. Projektziele
 
-Das Projekt verfolgt fünf zentrale Ziele:
+Das Projekt verfolgt vier zentrale Ziele:
 
 - Kundenstruktur und Kaufverhalten analysieren.
 - Reaktionen auf Marketingkampagnen vorhersagen.
 - Unterschiedliche Kundensegmente identifizieren.
 - Gesamtausgaben anhand ausgewählter Kundenmerkmale schätzen.
-- Machine-Learning-Ergebnisse mit Python und KNIME vergleichen.
 
 ## 3. Projektstruktur
 
-Die Projektdateien sind in Analyse und technische Bereitstellung gegliedert.
+Die Projektdateien sind folgendermaßen organisiert:
 
 ```text
-Projekt_Marktkampagne/
+marktkampagne_api/
 │
-├── Marktkampagne/
-│   ├── notebooks/
-│   │   └── Jupyter Notebooks
-│   │
-│   ├── Knime_exports/
-│   │   └── KNIME-Exportdateien
-│   │
-│   └── README.md
+├── app/
+│   ├── features.py
+│   └── main.py
 │
-├── marktkampagne_api/
-│   ├── app/
-│   │   ├── features.py
-│   │   └── main.py
-│   │
-│   ├── data/
-│   │   └── Marktkampagne.csv
-│   │
-│   ├── models/
-│   │   ├── classifier.joblib
-│   │   ├── clusterer.joblib
-│   │   ├── regressor.joblib
-│   │   └── metrics.json
-│   │
-│   ├── tests/
-│   ├── train.py
-│   ├── requirements.txt
-│   └── README.md
+├── data/
+│   └── Marktkampagne.csv
 │
+├── models/
+│   ├── classification_model.joblib
+│   ├── clustering_model.joblib
+│   ├── regression_model.joblib
+│   └── metrics.json
+│
+├── notebooks/
+│   └── Jupyter Notebooks
+│
+├── reports/
+│   └── Grafiken, Ergebnisse und Präsentation
+│
+├── train.py
+├── requirements.txt
+├── .gitignore
 └── README.md
 ```
 
-*Hinweis: Die Darstellung zeigt die wesentlichen Projektbereiche. Nicht alle temporären Dateien, Exporte und Notebooks sind aufgeführt.*
+*Hinweis: Die tatsächliche Anzahl und Benennung der Notebooks und Report-Dateien kann je nach Projektversion variieren.*
 
 ## 4. End-to-End-Projektworkflow
 
@@ -70,16 +62,15 @@ Das Projekt folgt einem vollständigen End-to-End-Workflow: vom ursprünglichen 
 
 Der Workflow umfasst folgende Schritte:
 
-1. **Datenimport:** Einlesen des ursprünglichen Datensatzes mit 2.240 Kunden und 27 Variablen.
-2. **Datenaufbereitung:** Bereinigung fehlender Werte, Untersuchung von Ausreißern und Anpassung der Datentypen.
-3. **Explorative Datenanalyse (EDA):** Untersuchung der Kundenstruktur, des Einkommens und des Kaufverhaltens.
-4. **Feature Engineering:** Erstellung zusätzlicher Merkmale und Vorbereitung der Eingangsvariablen.
-5. **Machine Learning:** Entwicklung von drei Modellen für Klassifikation, Clustering und Regression.
-6. **Modellbewertung:** Überprüfung der Modellleistung anhand geeigneter Evaluationsmetriken.
-7. **KNIME-Modellierung:** Umsetzung und Vergleich ausgewählter Regressionsmodelle mit KNIME Analytics Platform.
-8. **Modellspeicherung:** Speicherung der trainierten Python-Modelle mit Joblib und der Kennzahlen in `metrics.json`.
-9. **API-Bereitstellung:** Integration der Modelle in eine REST-API mit FastAPI.
-10. **Validierung und Anwendung:** Test der API über Swagger UI und Ableitung datenbasierter Marketingempfehlungen.
+1. Datenimport: Einlesen des ursprünglichen Datensatzes mit 2.240 Kunden und 27 Variablen.
+2. Datenaufbereitung: Bereinigung fehlender Werte, Untersuchung von Ausreißern und Anpassung der Datentypen.
+3. Explorative Datenanalyse (EDA): Untersuchung der Kundenstruktur, des Einkommens und des Kaufverhaltens.
+4. Feature Engineering: Erstellung zusätzlicher Merkmale und Vorbereitung der Eingangsvariablen.
+5. Machine Learning: Entwicklung von drei Modellen für Klassifikation, Clustering und Regression.
+6. Modellbewertung: Überprüfung der Modellleistung anhand geeigneter Evaluationsmetriken.
+7. Modellspeicherung: Speicherung der trainierten Modelle mit Joblib und der Kennzahlen in `metrics.json`.
+8. API-Bereitstellung: Integration der Modelle in eine REST-API mit FastAPI.
+9. Validierung und Anwendung: Test der API über Swagger UI und Ableitung datenbasierter Marketingempfehlungen.
 
 ```mermaid
 flowchart TD
@@ -264,120 +255,20 @@ Das Random-Forest-Regressionsmodell erreicht einen R²-Wert von 0,8777. Damit er
 
 Der durchschnittliche absolute Vorhersagefehler beträgt 117,04 monetäre Einheiten. Der RMSE von 208,51 weist auf größere einzelne Vorhersagefehler hin.
 
-### 7.4 KNIME – Visuelle Datenverarbeitung und Regression
+### 7.4 Vergleich zwischen Python und KNIME
 
-Neben der Python-Implementierung wurde die Regressionsanalyse mit der KNIME Analytics Platform umgesetzt.
-
-Ziel war es, ausgewählte Machine-Learning-Modelle visuell aufzubauen, ihre Ergebnisse zu bewerten und mit den Python-Modellen zu vergleichen.
-
-**Technologien und Arbeitsumgebung:**
-
-- KNIME Analytics Platform
-- CSV-Datenimport
-- Visuelle Workflow-Modellierung
-- Lineare Regression
-- Random Forest Regression
-- Modellbewertung und Ergebnisvergleich
-
-#### 7.4.1 Datenimport und Datenprüfung
-
-Als Grundlage diente die vorbereitete Datei:
-
-`Marktkampagne_train_test_sortiert.csv`
-
-Die Datei enthält:
-
-- 2.240 Datensätze
-- 28 Spalten
-- 27 ursprüngliche Variablen und die berechnete Zielvariable `Gesamtausgaben`
-
-Vor der Modellierung wurden die Datenstruktur, die Spalten und die Zielvariable kontrolliert.
-
-#### 7.4.2 Trainings- und Testdaten
-
-Für die KNIME-Auswertung wurde die bereits festgelegte Aufteilung der Daten verwendet.
-
-| Datensatz | Anzahl | Anteil |
-|---|---:|---:|
-| Trainingsdaten | 1.792 | 80 % |
-| Testdaten | 448 | 20 % |
-| Gesamt | 2.240 | 100 % |
-
-Dadurch konnten die Modelle anhand derselben vorbereiteten Datenbasis ausgewertet werden.
-
-#### 7.4.3 Umsetzung der Regressionsmodelle
-
-In KNIME wurden zwei Regressionsansätze umgesetzt:
-
-**1. Lineare Regression**
-
-Die lineare Regression dient als Vergleichsmodell. Sie untersucht den linearen Zusammenhang zwischen den verwendeten Eingangsmerkmalen und den Gesamtausgaben.
-
-**2. Random Forest Regression**
-
-Der Random-Forest-Regressor kombiniert mehrere Entscheidungsbäume. Dadurch können auch komplexere Zusammenhänge zwischen Kundenmerkmalen und Gesamtausgaben modelliert werden.
-
-#### 7.4.4 Modellbewertung
-
-Die beiden Modelle wurden anhand der folgenden Kennzahlen bewertet:
-
-| Kennzahl | Bedeutung |
-|---|---|
-| R² | Anteil der erklärten Varianz |
-| MAE | Durchschnittlicher absoluter Vorhersagefehler |
-| RMSE | Wurzel des mittleren quadratischen Vorhersagefehlers |
-
-Ein höherer R²-Wert sowie niedrigere MAE- und RMSE-Werte sprechen für eine bessere Vorhersageleistung.
-
-#### 7.4.5 KNIME-Workflow
-
-Der KNIME-Workflow umfasst den Import der vorbereiteten Daten, die Modellierung und die Bewertung der Vorhersagen.
-
-```mermaid
-flowchart TD
-    A["CSV Reader<br/>Marktkampagne_train_test_sortiert.csv"]
-    B["Datenprüfung<br/>2.240 Datensätze · 28 Spalten"]
-    C["Vorbereitete Trainings- und Testdaten<br/>80 % / 20 %"]
-    D["Lineare Regression"]
-    E["Random Forest Regression"]
-    F["Modellbewertung<br/>R² · MAE · RMSE"]
-    G["Ergebnisvergleich<br/>Python vs. KNIME"]
-
-    A --> B --> C
-    C --> D
-    C --> E
-    D --> F
-    E --> F
-    F --> G
-```
-
-#### 7.4.6 Vergleich der Python- und KNIME-Ergebnisse
-
-Die Ergebnisse der beiden Werkzeuge wurden gegenübergestellt:
+In einer separaten Auswertung wurden die Regressionsmodelle mit Python und KNIME verglichen.
 
 | Modell | Tool | R² | MAE | RMSE |
 |---|---|---:|---:|---:|
-| Lineare Regression | Python | 0,7707 | 193,08 | 285,54 |
-| Lineare Regression | KNIME | 0,7695 | 192,05 | 286,56 |
+| Linear Regression | Python | 0,7707 | 193,08 | 285,54 |
+| Linear Regression | KNIME | 0,7695 | 192,05 | 286,56 |
 | Random Forest | Python | 0,8773 | 117,34 | 208,89 |
 | Random Forest | KNIME | 0,8788 | 115,94 | 207,55 |
 
-#### 7.4.7 Bewertung der Ergebnisse
+**Ergebnis:** Random Forest erzielt in beiden Umsetzungen die beste Vorhersagequalität. Die ähnlichen Kennzahlen zeigen, dass Python und KNIME in dieser Auswertung vergleichbare Ergebnisse liefern.
 
-Der Random-Forest-Regressor erzielt sowohl in Python als auch in KNIME die besten Ergebnisse.
-
-Im direkten Vergleich erreicht KNIME für den Random Forest einen R²-Wert von 0,8788 und einen RMSE von 207,55. Damit sind die Ergebnisse in dieser Auswertung leicht besser als die Python-Ergebnisse.
-
-Auch die lineare Regression liefert in beiden Werkzeugen ähnliche Kennzahlen.
-
-**Erkenntnisse aus dem Vergleich:**
-
-- Beide Werkzeuge liefern vergleichbare Ergebnisse.
-- Random Forest erzielt eine bessere Vorhersageleistung als die lineare Regression.
-- KNIME ermöglicht eine visuelle Umsetzung und Bewertung der Regressionsmodelle.
-- Python bietet zusätzliche Möglichkeiten zur Programmierung, Datenanalyse und Integration in technische Anwendungen.
-
-**Hinweis:** Die Vergleichswerte aus diesem Abschnitt stammen aus einer separaten Python-KNIME-Auswertung. Sie sind nicht mit den Kennzahlen der finalen API-Modellbewertung aus Abschnitt 7.3 gleichzusetzen.
+*Hinweis: Diese Vergleichswerte stammen aus einer separaten Auswertung und sind nicht mit den aktuellen Kennzahlen der finalen API-Modellbewertung gleichzusetzen.*
 
 ## 8. Handlungsempfehlungen
 
@@ -393,7 +284,7 @@ Aus den Analyseergebnissen lassen sich drei zentrale Maßnahmen ableiten:
 
 ## 9. FastAPI – Bereitstellung der Machine-Learning-Modelle
 
-Die trainierten Python-Modelle werden über eine REST-API mit FastAPI bereitgestellt.
+Die trainierten Modelle werden über eine REST-API mit FastAPI bereitgestellt.
 
 Die API ermöglicht Einzelvorhersagen, kombinierte Vorhersagen und Batch-Vorhersagen.
 
@@ -419,7 +310,7 @@ Die API ermöglicht Einzelvorhersagen, kombinierte Vorhersagen und Batch-Vorhers
 
 ### 9.3 API starten
 
-Die folgenden Befehle werden im API-Projektverzeichnis `marktkampagne_api/` ausgeführt.
+Die folgenden Befehle werden im Hauptverzeichnis des Projekts ausgeführt.
 
 **Schritt 1: Virtuelle Umgebung erstellen**
 
@@ -512,7 +403,6 @@ Bei der Interpretation der Ergebnisse müssen einige Einschränkungen berücksic
 - Die Modellleistung kann sich bei neuen Kundendaten verändern.
 - Die Ergebnisse zeigen statistische Zusammenhänge, aber keine kausalen Wirkungen.
 - Die Regression schätzt Kundenausgaben und stellt keine zeitliche Umsatzprognose dar.
-- Die Python-KNIME-Vergleichswerte können aufgrund unterschiedlicher Implementierungen und Modellkonfigurationen leicht voneinander abweichen.
 
 ## 12. Fazit und nächste Schritte
 
@@ -520,9 +410,9 @@ Das Projekt zeigt, wie Data Science und Machine Learning zur Analyse des Kundenv
 
 Durch die Kombination aus explorativer Datenanalyse, Klassifikation, Clustering und Regression konnten unterschiedliche Kundenmerkmale untersucht, Kundensegmente identifiziert und Gesamtausgaben geschätzt werden.
 
-Die zusätzliche Umsetzung der Regressionsmodelle mit KNIME ermöglichte einen direkten Vergleich zwischen programmierter und visueller Machine-Learning-Modellierung. Die Ergebnisse zeigen, dass beide Werkzeuge in dieser Auswertung eine vergleichbare Vorhersagequalität erreichen.
+Der Vergleich zwischen Python und KNIME zeigt in der separaten Regressionsauswertung vergleichbare Ergebnisse.
 
-Mit FastAPI wurden die trainierten Python-Modelle zusätzlich als REST-API bereitgestellt. Die bestätigten API-Tests zeigen, dass die Modelle erfolgreich geladen werden und Vorhersagen über Swagger UI bereitstellen können.
+Mit FastAPI wurden die trainierten Modelle zusätzlich als REST-API bereitgestellt. Die bestätigten API-Tests zeigen, dass die Modelle erfolgreich geladen werden und Vorhersagen über Swagger UI bereitstellen können.
 
 **Nächste Schritte:**
 
@@ -532,10 +422,10 @@ Mit FastAPI wurden die trainierten Python-Modelle zusätzlich als REST-API berei
 - Ergebnisse anhand von Kampagnenannahme, Kaufhäufigkeit und Umsatzbeitrag messen.
 - Modellleistung regelmäßig mit neuen Daten überprüfen.
 
-Damit verbindet das Projekt Datenaufbereitung, explorative Analyse, Machine Learning, visuelle Modellierung mit KNIME, Modellbewertung und die praktische Bereitstellung von Prognosemodellen.
+Damit verbindet das Projekt Datenaufbereitung, Machine Learning, Modellbewertung und die praktische Bereitstellung von Prognosemodellen.
 
 ---
 
-**Technologien:** Python · Pandas · NumPy · Matplotlib · Seaborn · Scikit-learn · Joblib · FastAPI · Uvicorn · Jupyter Notebook · KNIME Analytics Platform
+**Technologien:** Python · Pandas · NumPy · Matplotlib · Seaborn · Scikit-learn · Joblib · FastAPI · Uvicorn · Jupyter Notebook · KNIME
 
-**Projektbereiche:** Data Science · Machine Learning · Customer Analytics · Marketing Analytics · Regression · Klassifikation · Clustering · REST API
+**Projektbereich:** Data Science · Machine Learning · Customer Analytics · Marketing Analytics · REST API
