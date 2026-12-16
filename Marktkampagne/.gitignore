@@ -1,0 +1,10 @@
+﻿# Quelldaten ausschließen
+data/
+
+# Generierte Regressionsergebnisse ausschließen
+notebooks/regression_ergebnisse.csv
+notebooks/regression_vorhersagen.csv
+
+# Python-Cache ausschließen
+__pycache__/
+.ipynb_checkpoints/
