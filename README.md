@@ -1,1046 +1,541 @@
-﻿# Marktkampagne – Machine Learning Anwendung
-
-![FastAPI](https://img.shields.io/badge/API-FastAPI-009688)
-![Streamlit](https://img.shields.io/badge/UI-Streamlit-FF4B4B)
-![scikit-learn](https://img.shields.io/badge/ML-scikit--learn-F7931E)
-![MySQL](https://img.shields.io/badge/Datenbank-MySQL-4479A1)
-![Docker](https://img.shields.io/badge/Deployment-Docker%20Compose-2496ED)
-![Tests](https://img.shields.io/badge/Tests-27%20passed-brightgreen)
-
-Machine-Learning-Anwendung zur Kundenanalyse im Marketing: Kampagnenannahme vorhersagen, Kunden segmentieren und Kundenausgaben schätzen. Die Modelle werden über eine REST-API (FastAPI) und eine Streamlit-Oberfläche bereitgestellt, Vorhersagen werden in MySQL gespeichert, der Start erfolgt mit Docker Compose.
-
-> **English summary:** End-to-end machine-learning application for marketing analytics: three scikit-learn models (campaign-acceptance classification, K-Means customer segmentation, total-spending regression) served by a FastAPI REST API with a MySQL prediction history and a Streamlit interface. Covered by 27 passing automated tests and runnable with Docker Compose.
-
-## Highlights
-
-| Bereich | Ergebnis |
-|---|---|
-| Geschäftlicher Nutzen | Top 20 % der Kunden erreichen 68,42 % der Akzeptierungen (Lift 3,41) |
-| Klassifikation: Kampagnenannahme | ROC-AUC 0,8816 · Recall 0,7018 · Accuracy 0,8192 |
-| Clustering: Kundensegmente | 2 Cluster · Silhouette Score 0,2289 · Bootstrap-ARI Ø 0,9300 |
-| Regression: Gesamtausgaben | R² 0,7509 · MAE 203,80 |
-| Statistik | Fisher-Exakt-Tests mit Bonferroni-Korrektur: 5 von 6 Kampagnen signifikant |
-| Erklärbarkeit | Feature Importance für 17 Eingangsmerkmale des Klassifikationsmodells |
-| Qualitätssicherung | 27 automatisierte Tests (Pytest), 27 bestanden, 0 fehlgeschlagen (15.12.2026) |
-| Bereitstellung | FastAPI · Streamlit · MySQL · Docker Compose |
-
-*Die Modellbewertung erfolgt mit `GroupShuffleSplit` (80 % Training, 20 % Test). Identische Kundenprofile werden anhand ihrer Modellvariablen gruppiert und nicht auf Trainings- und Testdaten verteilt. Dadurch wird eine Überschneidung identischer Profile zwischen beiden Datensätzen vermieden. Details in [Abschnitt 7.3](#73-ergebnisse-der-modellbewertung).*
-
-![Streamlit-Oberfläche](docs/screenshots/streamlit_02_einzelprognose_ergebnis.png)
-
-<details>
-<summary>Weitere Screenshots der Streamlit-Oberfläche</summary>
-
-### Einzelprognose
-
-![Formular zur Einzelprognose](docs/screenshots/streamlit_01_einzelprognose_formular.png)
-
-### Batch-Analyse und Vorhersageverlauf
-
-![Batch-Analyse (CSV)](docs/screenshots/streamlit_03_batch_csv.png)
-
-![Vorhersage-Historie (MySQL)](docs/screenshots/streamlit_04_verlauf_alle_vorhersagen.png)
-
-![Neueste Vorhersagen](docs/screenshots/streamlit_05_verlauf_neueste_vorhersagen.png)
-
-### Modellkennzahlen und Evaluation
-
-![Modellkennzahlen Klassifikation](docs/screenshots/streamlit_06_modellkennzahlen_klassifikation.png)
-
-![Modellkennzahlen Clustering und Regression](docs/screenshots/streamlit_07_modellkennzahlen_clustering_regression.png)
-
-![Gains- und Lift-Analyse](docs/screenshots/streamlit_08_gains_lift_analyse.png)
-
-### Feature Importance
-
-![Feature Importance](docs/screenshots/streamlit_09_feature_importance.png)
-
-### Clusteranalyse
-
-![Clusterprofile](docs/screenshots/streamlit_10_clusteranalyse_profile.png)
-
-![Clusterempfehlungen](docs/screenshots/streamlit_11_clusteranalyse_empfehlungen.png)
-
-![Kampagnenannahme nach Cluster](docs/screenshots/streamlit_12_clusteranalyse_kampagnenannahme.png)
-
-![Stabilität der Cluster](docs/screenshots/streamlit_13_clusteranalyse_stabilitaet.png)
-
-</details>
-
-## Schnellstart mit Docker Compose
-
-**Voraussetzungen:** Docker Desktop sowie ein laufender MySQL-Server mit der Datenbank `marktkampagne_db`, den Tabellen und den Kundendaten (siehe [Abschnitt 5.5](#55-datenbank-konfigurieren) und [Abschnitt 8](#8-mysql-datenbank)).
-
-### Anwendung starten
-
-Die `.env.example`-Datei kopieren und die Zugangsdaten für den MySQL-Server in `.env` eintragen:
-
-```powershell
-Copy-Item .env.example .env
-```
-
-Anschließend beide Dienste starten:
-
-```powershell
-docker compose up -d --build
-```
-
-### Verfügbare Dienste
-
-| Dienst | Beschreibung | Adresse |
-|---|---|---|
-| Streamlit | Benutzeroberfläche für Vorhersagen und Auswertungen | [http://localhost:8501](http://localhost:8501) |
-| FastAPI | REST-API und interaktive API-Dokumentation | [http://localhost:8000/docs](http://localhost:8000/docs) |
-
-### Systemarchitektur
-
-```mermaid
-flowchart LR
-    U["Browser"] --> S["Streamlit<br/>Port 8501"]
-    S -->|HTTP| A["FastAPI<br/>Port 8000"]
-    A --> M["ML-Modelle<br/>Joblib"]
-    A --> D[("MySQL<br/>Vorhersage-Historie")]
-```
-
-Weitere Informationen: [Abschnitt 10](#10-docker-containerisierung-und-bereitstellung).
-
-## Docker Hub – Image herunterladen und starten
-
-Das FastAPI-Docker-Image ist öffentlich auf Docker Hub verfügbar:
-
-[Docker Hub – dian026/marktkampagne-api](https://hub.docker.com/r/dian026/marktkampagne-api)
-
-**1. Image herunterladen**
-
-```powershell
-docker pull dian026/marktkampagne-api:1.0
-```
-
-**2. Umgebungsvariablen konfigurieren**
-
-Die Datei `.env.example` als `.env` kopieren und die Zugangsdaten für den MySQL-Server eintragen:
-
-```powershell
-Copy-Item .env.example .env
-```
-
-Mindestens folgende Variablen müssen korrekt gesetzt sein:
-
-- `DB_USER`
-- `DB_PASSWORD`
-- `DB_NAME`
-- `DB_PORT`
-
-**3. API-Container starten**
-
-```powershell
-docker run -d `
-  --name marktkampagne-api `
-  --restart unless-stopped `
-  --add-host=host.docker.internal:host-gateway `
-  --env-file .env `
-  -e DB_HOST=host.docker.internal `
-  -p 127.0.0.1:8000:8000 `
-  dian026/marktkampagne-api:1.0
-```
-
-**4. API überprüfen**
-
-- Swagger UI: http://localhost:8000/docs
-- Health Check: http://localhost:8000/health
-
-**Hinweis:** Beide Docker-Images sind öffentlich auf Docker Hub verfügbar. Für den gemeinsamen Betrieb von FastAPI und Streamlit wird Docker Compose empfohlen. Compose richtet das interne Netzwerk automatisch ein und verbindet Streamlit mit der API über `http://api:8000`.
-
-Die Images können auch separat heruntergeladen werden:
-
-```powershell
-docker pull dian026/marktkampagne-api:1.0
-docker pull dian026/marktkampagne-streamlit:1.0
-```
-
-Für den gemeinsamen Start aus dem Projektverzeichnis:
-
-```powershell
-docker compose up -d
-```
-
-Voraussetzung ist eine korrekt konfigurierte `.env`-Datei mit den Zugangsdaten für den MySQL-Server.
-
-Falls der API-Port 8000 bereits durch einen anderen Container belegt ist, muss dieser zunächst gestoppt werden.
-
-## Inhaltsverzeichnis
-
-1. [Projektbeschreibung](#1-projektbeschreibung)
-2. [Technologien](#2-technologien)
-3. [Projektstruktur](#3-projektstruktur)
-4. [Verfügbare API-Endpunkte](#4-verfügbare-api-endpunkte)
-5. [Installation und Inbetriebnahme](#5-installation-und-inbetriebnahme)
-6. [Interaktive API-Dokumentation](#6-interaktive-api-dokumentation)
-7. [Datenverarbeitung und Modellarchitektur](#7-datenverarbeitung-und-modellarchitektur)
-8. [MySQL-Datenbank](#8-mysql-datenbank)
-9. [Automatisierte Tests](#9-automatisierte-tests)
-10. [Docker: Containerisierung und Bereitstellung](#10-docker-containerisierung-und-bereitstellung)
-11. [Projektstatus, Ergebnisse und geschäftlicher Mehrwert](#11-projektstatus-ergebnisse-und-geschäftlicher-mehrwert)
+# Marktkampagne – Kundenanalyse mit Machine Learning
 
 ## 1. Projektbeschreibung
 
-Diese Anwendung ermöglicht die Analyse von Kundendaten und die Unterstützung datenbasierter Marketingentscheidungen.
+Dieses Projekt analysiert Kundendaten, um das Kaufverhalten, die Kundensegmente und die Reaktionen auf Marketingkampagnen besser zu verstehen.
 
-Das Projekt besteht aus einer REST-API mit FastAPI und einer interaktiven Benutzeroberfläche mit Streamlit. Drei trainierte Machine-Learning-Modelle übernehmen die Kampagnenprognose, Kundensegmentierung und Prognose der Kundenausgaben.
+Ziel ist es, mithilfe von Data Science und Machine Learning aussagekräftige Erkenntnisse zu gewinnen und datenbasierte Marketingentscheidungen zu unterstützen.
 
-Die Anwendung speichert Vorhersagen in einer MySQL-Datenbank und kann mit Docker Compose gestartet werden.
-
-
-### Datenquelle
-
-Der für dieses Projekt verwendete CSV-Datensatz basiert auf dem Kaggle-Datensatz **„Customer Personality Analysis“**.
-
-**Originalquelle:**  
-[Customer Personality Analysis – Kaggle](https://www.kaggle.com/datasets/imakash3011/customer-personality-analysis)
-
-**Datenaufbereitung und Anpassungen:**
-- Der ursprüngliche Datensatz wurde ins Deutsche übersetzt.
-- Die Daten wurden leicht angepasst.
-- Die verwendete CSV-Datei dient als Grundlage für die Datenanalyse und die Entwicklung der Machine-Learning-Modelle.
-
-**Hinweis:** Die verwendete CSV-Datei ist keine unveränderte Kopie des ursprünglichen Kaggle-Datensatzes.
-
-
-### Verwendete Machine-Learning-Modelle
-
-- **RandomForestClassifier:** Vorhersage, ob ein Kunde eine Marketingkampagne annehmen wird, einschließlich der entsprechenden Wahrscheinlichkeit.
-- **KMeans:** Segmentierung der Kunden in zwei Gruppen anhand von 12 demografischen Merkmalen, Kundenprofilen und Verhaltensvariablen.
-- **RandomForestRegressor:** Vorhersage der gesamten Kundenausgaben.
-
-## 2. Technologien
-
-| Technologie | Verwendung |
-|---|---|
-| Python | Programmiersprache |
-| FastAPI | Entwicklung der REST-API |
-| Scikit-learn | Machine Learning |
-| Pandas / NumPy | Datenverarbeitung |
-| SQLAlchemy | Datenbankzugriff und ORM |
-| MySQL | Speicherung von Kunden- und Vorhersagedaten |
-| PyMySQL | Verbindung zwischen Python und MySQL |
-| Pytest | Automatisierte Tests |
-| pytest-cov | Messung der Testabdeckung |
-| Docker | Containerisierung und Bereitstellung |
-| Uvicorn | ASGI-Server |
-| Streamlit | Interaktive Benutzeroberfläche und Datenvisualisierung |
-
-## 3. Projektstruktur
-
-```text
-marktkampagne_api/
-│
-├── app/
-│   ├── __init__.py
-│   ├── database.py
-│   ├── features.py
-│   ├── main.py
-│   ├── models_db.py
-│   └── schemas.py
-│
-├── data/
-│   └── Marktkampagne.csv
-│
-├── models/
-│   ├── classification_model.joblib
-│   ├── clustering_model.joblib
-│   ├── regression_model.joblib
-│   ├── cluster_stats.json
-│   ├── gains.json
-│   └── metrics.json
-│
-├── tests/
-│   ├── conftest.py
-│   └── test_api.py
-│
-├── streamlit_app/
-│   ├── app.py
-│   ├── Dockerfile
-│   └── requirements.txt
-│
-├── docs/
-│   ├── BETRIEB.md
-│   └── Datenbankkontrolle_Marktkampagne.sql
-│
-├── create_tables.py
-├── db_connection_check.py
-├── import_customers.py
-├── inspect_csv.py
-├── recalculate_cluster_stats.py
-├── train.py
-│
-├── docker-compose.yml
-├── Dockerfile
-├── .dockerignore
-├── .gitignore
-├── .env.example
-├── requirements.txt
-├── requirements-dev.txt
-└── README.md
-```
-
-## 4. Verfügbare API-Endpunkte
-
-
-
-### Vorhersagen
-
-| Methode | Endpoint | Beschreibung |
-|---|---|---|
-| POST | `/predict/campaign` | Vorhersage der Kampagnenakzeptanz und der zugehörigen Wahrscheinlichkeit |
-| POST | `/predict/cluster` | Zuordnung eines Kunden zu einem der zwei Cluster |
-| POST | `/predict/spending` | Schätzung der gesamten Kundenausgaben |
-| POST | `/predict/all` | Durchführung aller drei Vorhersagen für einen Kunden |
-| POST | `/predict/batch` | Durchführung aller drei Vorhersagen für mehrere Kunden |
-
-### Weitere Endpunkte
-
-| Methode | Endpoint | Beschreibung |
-|---|---|---|
-| GET | `/health` | Überprüfung des API-Status und des Modellstatus |
-| GET | `/metrics` | Abruf der Leistungskennzahlen der Modelle |
-| GET | `/feature-importance` | Abruf der aggregierten Feature Importances der 17 ursprünglichen Eingangsmerkmale |
-| GET | `/gains` | Abruf der kumulativen Gains-Kurve und der Lift-Analyse |
-| GET | `/cluster/stats` | Abruf zusätzlicher statistischer Analysen der Kundensegmentierung |
-| GET | `/predictions` | Abruf aller gespeicherten Vorhersagen |
-| GET | `/predictions/latest` | Abruf der neuesten gespeicherten Vorhersagen |
-| GET | `/predictions/{prediction_id}` | Abruf einer einzelnen Vorhersage anhand ihrer ID |
-
-## 5. Installation und Inbetriebnahme
-
-Die folgenden Schritte werden im Hauptverzeichnis `marktkampagne_api/` ausgeführt.
-
-### 5.1 Virtuelle Umgebung erstellen
-
-Voraussetzung ist eine installierte Python-Version und der Python Launcher unter Windows.
-
-```powershell
-py -m venv .venv
-```
-
-### 5.2 Virtuelle Umgebung aktivieren (Windows)
-
-```powershell
-.\.venv\Scripts\Activate.ps1
-```
-
-Alternativ können die Befehle direkt über den Python-Interpreter der virtuellen Umgebung ausgeführt werden.
-
-### 5.3 Abhängigkeiten installieren
-
-Die Hauptabhängigkeiten installieren:
-
-```powershell
-.\.venv\Scripts\python.exe -m pip install -r requirements.txt
-```
-
-Für die Entwicklung und das Testen können zusätzlich die Entwicklungsabhängigkeiten installiert werden:
-
-```powershell
-.\.venv\Scripts\python.exe -m pip install -r requirements-dev.txt
-```
-
-### 5.4 Machine-Learning-Modelle trainieren
-
-Zunächst sicherstellen, dass sich die Datei `Marktkampagne.csv` im Verzeichnis `data/` befindet.
-
-Anschließend das Training starten:
-
-```powershell
-.\.venv\Scripts\python.exe train.py
-```
-
-Das Trainingsskript übernimmt die Datenvorbereitung, das Training und die Evaluation der drei Modelle.
-
-Die trainierten Modelle werden im Verzeichnis `models/` gespeichert. Die Leistungskennzahlen werden in `models/metrics.json` abgelegt.
-
-### 5.5 Datenbank konfigurieren
-
-Die API verwendet MySQL zur Speicherung von Kundendaten und Vorhersagen.
-
-Vor dem Start müssen folgende Voraussetzungen erfüllt sein:
-
-- MySQL Server ist installiert und gestartet.
-- Die Datenbank `marktkampagne_db` wurde erstellt.
-- Die erforderlichen Tabellen sind vorhanden.
-- Die Tabelle `customers` enthält die Kundendaten, die für Vorhersagen verwendet werden sollen.
-
-Folgende Umgebungsvariablen werden benötigt:
-
-| Variable | Beschreibung | Lokaler Betrieb |
-|---|---|---|
-| `DB_USER` | MySQL-Benutzer | Eigener MySQL-Benutzer |
-| `DB_PASSWORD` | MySQL-Passwort | Eigenes Passwort |
-| `DB_HOST` | MySQL-Serveradresse | `localhost` |
-| `DB_PORT` | MySQL-Port | `3306` |
-| `DB_NAME` | Name der Datenbank | `marktkampagne_db` |
-
-**Beispiel für PowerShell unter Windows:**
-
-```powershell
-$env:DB_USER = "root"
-$env:DB_HOST = "localhost"
-$env:DB_PORT = "3306"
-$env:DB_NAME = "marktkampagne_db"
-
-$securePassword = Read-Host "MySQL-Passwort" -AsSecureString
-$env:DB_PASSWORD = [System.Net.NetworkCredential]::new("", $securePassword).Password
-```
-
-Die Werte müssen an die eigene MySQL-Konfiguration angepasst werden.
-
-**Sicherheitshinweis:** Das Passwort darf nicht direkt im Quellcode gespeichert oder in GitHub veröffentlicht werden. Für einen produktiven Einsatz sollte ein eigener MySQL-Benutzer mit den erforderlichen Berechtigungen verwendet werden, statt den Benutzer `root` einzusetzen.
-
-Für automatisierte Tests wird eine separate Testdatenbank verwendet. Die Konfiguration wird in Abschnitt 9 beschrieben.
-
-### 5.6 API starten
-
-Die API in einem ersten PowerShell-Terminal starten:
-
-```powershell
-.\.venv\Scripts\python.exe -m uvicorn app.main:app --reload
-```
-
-Die API ist anschließend unter folgender Adresse erreichbar:
-
-`http://127.0.0.1:8000`
-
-### 5.7 Streamlit lokal starten
-
-Die Streamlit-Oberfläche benötigt eine laufende API.
-
-**Schritt 1 – Streamlit-Abhängigkeiten installieren**
-
-```powershell
-.\.venv\Scripts\python.exe -m pip install -r .\streamlit_app\requirements.txt
-```
-
-**Schritt 2 – FastAPI starten**
-
-Die API muss in einem ersten PowerShell-Terminal laufen (siehe Abschnitt 5.6).
-
-**Schritt 3 – Streamlit starten**
-
-In einem zweiten PowerShell-Terminal:
-
-```powershell
-.\.venv\Scripts\python.exe -m streamlit run .\streamlit_app\app.py
-```
-
-Die Benutzeroberfläche ist anschließend erreichbar unter:
-
-`http://localhost:8501`
-
-Im lokalen Betrieb kommuniziert Streamlit standardmäßig mit der API unter `http://localhost:8000`.
-
-### 5.8 Batch-Analyse und Kundenpriorisierung
-
-Über den Tab **Batch (CSV)** können mehrere Kunden gleichzeitig analysiert werden.
-
-Der Ablauf umfasst:
-
-1. Eine CSV-Datei mit den erforderlichen Kundendaten importieren.
-2. Die Eingabedaten validieren und die drei Modellprognosen über die API abrufen.
-3. Für jeden Kunden die prognostizierte Kampagnenannahmewahrscheinlichkeit anzeigen.
-4. Die Kunden nach ihrer Wahrscheinlichkeit absteigend sortieren.
-5. Einen eindeutigen Prioritätsrang (`Prioritaetsrang`) vergeben.
-6. Die Ergebnisse einschließlich Prioritätsrang als CSV-Datei herunterladen.
-
-Die Kampagnenannahmewahrscheinlichkeit dient zur Priorisierung der Kundenkontakte. Ein höherer Wert bedeutet eine höhere modellbasierte Priorität, garantiert jedoch keine tatsächliche Kampagnenannahme.
-
-## 6. Interaktive API-Dokumentation
-
-FastAPI stellt eine interaktive Dokumentation zur Verfügung.
-
-| Adresse | Funktion |
-|---|---|
-| http://127.0.0.1:8000/docs | Swagger UI |
-| http://127.0.0.1:8000/health | API- und Modellstatus |
-| http://127.0.0.1:8000/metrics | Modellkennzahlen |
-| http://127.0.0.1:8000/cluster/stats | Zusätzliche statistische Clusteranalysen |
-| http://127.0.0.1:8000/feature-importance | Aggregierte Feature Importances der 17 ursprünglichen Eingangsmerkmale |
-| http://127.0.0.1:8000/gains | Kumulative Gains-Kurve und Lift-Analyse |
-
-Über Swagger UI können die Endpunkte direkt getestet werden. Die Eingabedaten werden als JSON übermittelt.
-
-## 7. Datenverarbeitung und Modellarchitektur
-
-### 7.1 Feature Engineering
-
-Die Datei `app/features.py` definiert die für die Vorhersagen verwendeten Eingabevariablen und die Zuordnung der Dataset-Spalten.
-
-Die Datei `train.py` übernimmt:
-
-- Laden des Datensatzes
-- Datenbereinigung und Vorverarbeitung
-- Training der Machine-Learning-Modelle
-- Evaluation der Modelle
-- Speicherung der trainierten Modelle und Kennzahlen
-
-Die Ausgabespalten des Datensatzes werden zur Berechnung der Zielvariable `total_spending` verwendet und nicht als Eingabevariablen für die Vorhersage genutzt.
-
-Das Alter wird anhand des Geburtsjahres mit dem Referenzjahr 2014 berechnet.
-
-### 7.2 Modellkennzahlen
-
-Die Leistungskennzahlen werden in `models/metrics.json` gespeichert und über den Endpunkt `/metrics` bereitgestellt.
-
-Die wichtigsten Kennzahlen sind:
-
-- **Klassifikation:** Accuracy, Precision, Recall, F1-Score und ROC-AUC
-- **Clustering:** Anzahl der Cluster und Silhouette Score
-- **Regression:** R², MAE und RMSE
-
-### 7.3 Ergebnisse der Modellbewertung
-
-Die folgenden Ergebnisse stammen aus der aktuellen Modellevaluation. Die Kennzahlen werden in `models/metrics.json` gespeichert.
-
-**Klassifikation – Kampagnenvorhersage:**
-
-Das RandomForestClassifier-Modell wurde mit `GroupShuffleSplit` evaluiert. Die Aufteilung erfolgte im Verhältnis 80 % Trainingsdaten und 20 % Testdaten (1.792 Trainingsdatensätze und 448 Testdatensätze).
-
-Die Gruppierung erfolgt anhand identischer Kundenprofile auf Basis der verwendeten Modellvariablen. Profile mit identischen Merkmalswerten werden derselben Gruppe zugeordnet und bleiben entweder vollständig im Trainings- oder im Testdatensatz. Dadurch wird verhindert, dass identische Profile in beiden Datensätzen vorkommen.
-
-| Kennzahl | Ergebnis |
-|---|---:|
-| Accuracy | 0,8192 |
-| Precision | 0,3846 |
-| Recall | 0,7018 |
-| F1-Score | 0,4969 |
-| ROC-AUC | 0,8816 |
-
-**Clustering – Kundensegmentierung:**
-
-Das KMeans-Modell segmentiert 2.240 Kunden in zwei Cluster. Für das Clustering wurden 12 Eingabevariablen verwendet.
-
-| Kennzahl | Ergebnis |
-|---|---:|
-| Anzahl Kunden | 2.240 |
-| Anzahl Cluster | 2 |
-| Silhouette Score | 0,2289 |
-
-Der Silhouette Score wurde auf dem verwendeten Datensatz berechnet und stellt keine externe Validierung mit neuen Kundendaten dar.
-
-**Regression – Ausgabenprognose:**
-
-Das RandomForestRegressor-Modell wurde ebenfalls mit `GroupShuffleSplit` evaluiert (80 % Trainingsdaten und 20 % Testdaten).
-
-| Kennzahl | Ergebnis |
-|---|---:|
-| R² | 0,7509 |
-| MAE | 203,80 |
-| RMSE | 292,18 |
-
-### 7.4 Zusätzliche statistische Clusteranalyse
-
-Zusätzlich zur KMeans-Segmentierung wurden statistische Analysen durchgeführt, um die Unterschiede zwischen den beiden Kundensegmenten genauer zu untersuchen.
-
-Die Ergebnisse werden in `models/cluster_stats.json` gespeichert und über den GET-Endpunkt `/cluster/stats` bereitgestellt.
+Das Projekt umfasst die Datenbereinigung, die explorative Datenanalyse (EDA), die Entwicklung von drei Machine-Learning-Modellen sowie deren Bereitstellung über eine REST-API mit FastAPI. Zusätzlich wurden ausgewählte Regressionsmodelle mit KNIME umgesetzt und mit den Python-Ergebnissen verglichen.
 
 **Datengrundlage:**
 
 - 2.240 Kunden
-- 2 Kundensegmente
-- 12 Eingabevariablen für das Clustering
+- 27 ursprüngliche Variablen
+- Informationen zu Demografie, Einkommen, Kaufverhalten und Marketingkampagnen
 
-**Clusterprofile:**
+## 2. Projektziele
 
-| Kennzahl | Cluster 0 | Cluster 1 |
-|---|---:|---:|
-| Anzahl Kunden | 1.110 | 1.130 |
-| Durchschnittsalter | 46,86 | 41,43 |
-| Durchschnittliches Einkommen | 68.710,88 | 35.454,06 |
-| Durchschnittliche Gesamtausgaben | 1.075,50 | 144,41 |
-| Webkäufe | 5,64 | 2,56 |
-| Katalogkäufe | 4,68 | 0,68 |
-| Filialkäufe | 8,15 | 3,47 |
-| Website-Besuche pro Monat | 3,94 | 6,67 |
+Das Projekt verfolgt fünf zentrale Ziele:
 
-Die Ergebnisse zeigen unterschiedliche Kunden- und Kaufprofile. Cluster 0 weist höhere durchschnittliche Einkommen und Gesamtausgaben sowie mehr Käufe über die verschiedenen Vertriebskanäle auf. Cluster 1 besucht die Website häufiger, weist jedoch geringere durchschnittliche Ausgaben auf.
+- Kundenstruktur und Kaufverhalten analysieren.
+- Reaktionen auf Marketingkampagnen vorhersagen.
+- Unterschiedliche Kundensegmente identifizieren.
+- Gesamtausgaben anhand ausgewählter Kundenmerkmale schätzen.
+- Machine-Learning-Ergebnisse mit Python und KNIME vergleichen.
 
-**Statistische Untersuchung der Kampagnenakzeptanz:**
+## 3. Projektstruktur
 
-Zur Untersuchung der Unterschiede zwischen den Clustern wurden zweiseitige Fisher-Exakt-Tests durchgeführt. Für die sechs Kampagnenvariablen wurde eine Bonferroni-Korrektur angewendet.
+Die Projektdateien sind in Analyse und technische Bereitstellung gegliedert.
 
-| Kampagne | Akzeptanz Cluster 0 | Akzeptanz Cluster 1 | Signifikant nach Bonferroni |
-|---|---:|---:|---|
-| Kampagne 1 | 12,34 % | 0,62 % | Ja |
-| Kampagne 2 | 2,52 % | 0,18 % | Ja |
-| Kampagne 3 | 7,21 % | 7,35 % | Nein |
-| Kampagne 4 | 13,15 % | 1,86 % | Ja |
-| Kampagne 5 | 14,68 % | 0,00 % | Ja |
-| Letzte Kampagne | 19,37 % | 10,53 % | Ja |
+```text
+Projekt_Marktkampagne/
+│
+├── Marktkampagne/
+│   ├── notebooks/
+│   │   └── Jupyter Notebooks
+│   │
+│   ├── Knime_exports/
+│   │   └── KNIME-Exportdateien
+│   │
+│   └── README.md
+│
+├── marktkampagne_api/
+│   ├── app/
+│   │   ├── features.py
+│   │   └── main.py
+│   │
+│   ├── data/
+│   │   └── Marktkampagne.csv
+│   │
+│   ├── models/
+│   │   ├── classifier.joblib
+│   │   ├── clusterer.joblib
+│   │   ├── regressor.joblib
+│   │   └── metrics.json
+│   │
+│   ├── tests/
+│   ├── train.py
+│   ├── requirements.txt
+│   └── README.md
+│
+└── README.md
+```
 
-Bei einem Signifikanzniveau von 5 % liegt die Bonferroni-korrigierte Schwelle bei 0,00833.
+*Hinweis: Die Darstellung zeigt die wesentlichen Projektbereiche. Nicht alle temporären Dateien, Exporte und Notebooks sind aufgeführt.*
 
-Für fünf der sechs untersuchten Kampagnen wurden statistisch signifikante Unterschiede festgestellt. Für Kampagne 3 wurde kein signifikanter Unterschied festgestellt.
+## 4. End-to-End-Projektworkflow
 
-**Bootstrap-Stabilitätsanalyse:**
+Das Projekt folgt einem vollständigen End-to-End-Workflow: vom ursprünglichen Marktkampagnen-Datensatz über Datenbereinigung, explorative Datenanalyse und Feature Engineering bis zur Entwicklung, Bewertung und API-Bereitstellung der Machine-Learning-Modelle.
 
-Die Stabilität des Clusterings wurde mit 30 Bootstrap-Wiederholungen untersucht. Als Vergleichsmetrik wurde der Adjusted Rand Index (ARI) verwendet.
+Der Workflow umfasst folgende Schritte:
+
+1. **Datenimport:** Einlesen des ursprünglichen Datensatzes mit 2.240 Kunden und 27 Variablen.
+2. **Datenaufbereitung:** Bereinigung fehlender Werte, Untersuchung von Ausreißern und Anpassung der Datentypen.
+3. **Explorative Datenanalyse (EDA):** Untersuchung der Kundenstruktur, des Einkommens und des Kaufverhaltens.
+4. **Feature Engineering:** Erstellung zusätzlicher Merkmale und Vorbereitung der Eingangsvariablen.
+5. **Machine Learning:** Entwicklung von drei Modellen für Klassifikation, Clustering und Regression.
+6. **Modellbewertung:** Überprüfung der Modellleistung anhand geeigneter Evaluationsmetriken.
+7. **KNIME-Modellierung:** Umsetzung und Vergleich ausgewählter Regressionsmodelle mit KNIME Analytics Platform.
+8. **Modellspeicherung:** Speicherung der trainierten Python-Modelle mit Joblib und der Kennzahlen in `metrics.json`.
+9. **API-Bereitstellung:** Integration der Modelle in eine REST-API mit FastAPI.
+10. **Validierung und Anwendung:** Test der API über Swagger UI und Ableitung datenbasierter Marketingempfehlungen.
+
+```mermaid
+flowchart TD
+    A["Originaler Datensatz<br/>Marktkampagne.csv<br/>2.240 Kunden · 27 Variablen"]
+    B["Datenanalyse und Datenbereinigung<br/>Fehlende Werte · Ausreißer<br/>Datentypen · Kategorien"]
+    C["Explorative Datenanalyse (EDA)<br/>Kundenstruktur · Einkommen<br/>Kaufverhalten · Marketing"]
+    D["Feature Engineering<br/>age · total_spending<br/>12 Eingangsmerkmale"]
+    E["Datenvorbereitung und Preprocessing<br/>Imputation · Scaling<br/>One-Hot-Encoding"]
+    F["Machine Learning"]
+    G["Klassifikation<br/>Random Forest Classifier<br/>Kampagnenannahme"]
+    H["Clustering<br/>K-Means<br/>Kundensegmentierung"]
+    I["Regression<br/>Random Forest Regressor<br/>Gesamtausgaben"]
+    J["Modellbewertung<br/>Accuracy · Precision · Recall<br/>ROC-AUC · Silhouette · R² · MAE · RMSE"]
+    K["Modellspeicherung<br/>Joblib · metrics.json"]
+    L["API-Bereitstellung<br/>FastAPI · Uvicorn"]
+    M["API-Tests und Validierung<br/>Swagger UI · Health Check<br/>Einzel- und Batch-Vorhersagen"]
+    N["Ergebnisse und Handlungsempfehlungen<br/>Kundenbindung · Kampagnenoptimierung<br/>Kundenreaktivierung"]
+
+    A --> B --> C --> D --> E --> F
+    F --> G & H & I
+    G & H & I --> J
+    J --> K --> L --> M --> N
+
+    classDef daten fill:#dbeafe,stroke:#2563eb,color:#1e3a8a
+    classDef ml fill:#dcfce7,stroke:#16a34a,color:#14532d
+    classDef api fill:#fef3c7,stroke:#d97706,color:#78350f
+    classDef ergebnis fill:#f3e8ff,stroke:#9333ea,color:#581c87
+
+    class A,B,C,D,E daten
+    class F,G,H,I,J ml
+    class K,L,M api
+    class N ergebnis
+```
+
+## 5. Datenvorbereitung und Datenbereinigung
+
+Vor der Modellierung wurde der Datensatz systematisch auf fehlende Werte, Ausreißer, Datentypen und ungewöhnliche Kategorien untersucht.
+
+### 5.1 Durchgeführte Maßnahmen
+
+| Problem | Durchgeführte Maßnahme |
+|---|---|
+| 24 fehlende Einkommenswerte | Ersetzung durch den Median von 51.381,50 |
+| Einkommen von 666.666 (ID 9432) | Als möglicher Eingabefehler identifiziert und durch den Median ersetzt |
+| Sieben weitere hohe Einkommenswerte | Beibehalten und dokumentiert |
+| Datumsformat | Konvertierung mit dem Format `%d-%m-%Y` |
+| Drei Alterswerte über 100 Jahre | Beibehalten und dokumentiert |
+| Vier ungewöhnliche Familienstand-Einträge | Nicht aussagekräftige Kategorien als fehlende Werte gekennzeichnet |
+
+**Begründung:** Statistische Ausreißer wurden nicht automatisch als Fehler behandelt. Die Bereinigung erfolgte unter Berücksichtigung der jeweiligen Dateninhalte.
+
+### 5.2 Ergebnis der Datenbereinigung
 
 | Kennzahl | Ergebnis |
 |---|---:|
-| Anzahl Wiederholungen | 30 |
-| Durchschnittlicher ARI | 0,9300 |
-| Median des ARI | 0,9290 |
-| Minimaler ARI | 0,8688 |
-| Maximaler ARI | 0,9929 |
-| Standardabweichung | 0,0305 |
+| Kunden | 2.240 |
+| Ursprüngliche Variablen | 27 |
+| Doppelte Zeilen | 0 |
+| Fehlende Einkommenswerte nach Bereinigung | 0 |
+| Verbleibende fehlende Werte beim Familienstand | 4 |
 
-Die Ergebnisse deuten auf eine hohe Reproduzierbarkeit der Clusterzuordnung bei wiederholter Stichprobenziehung aus demselben Datensatz hin.
+Zusätzlich wurden die Datentypen angepasst:
 
-**Interpretationshinweise:**
+- `Datum_Kunde`: `datetime64[us]`
+- `Einkommen`: `float64`
 
-- Statistische Zusammenhänge zeigen keine kausalen Wirkungen.
-- Kampagne 3 weist nach der Bonferroni-Korrektur keinen statistisch signifikanten Unterschied zwischen den Clustern auf.
-- Kampagne 5 sollte vorsichtig interpretiert werden, da Cluster 1 keine Kampagnenannahme aufweist.
-- Die Bootstrap-Analyse bewertet die Stabilität innerhalb des verwendeten Datensatzes und stellt keine externe Validierung mit neuen Kundendaten dar.
+**Ergebnis:** Alle 2.240 Kundendatensätze und 27 ursprünglichen Variablen blieben erhalten.
 
-## 8. MySQL-Datenbank
+## 6. Explorative Datenanalyse (EDA)
 
-Für die Speicherung der Daten wird MySQL verwendet.
+Die explorative Datenanalyse untersucht die wichtigsten Eigenschaften der Kunden und ihr Kaufverhalten.
 
-Die Datenbankverbindung erfolgt über SQLAlchemy und PyMySQL.
+**Analyseschwerpunkte:**
 
-### 8.1 Datenbankstruktur
+- Alters- und Einkommensverteilung
+- Kundenstruktur und Familienstand
+- Ausgaben nach Produktgruppen
+- Kaufverhalten über verschiedene Einkaufskanäle
+- Zusammenhang zwischen Kundenmerkmalen und Marketingkampagnen
 
-Es werden zwei Datenbanken verwendet:
+### 6.1 Zentrale Erkenntnisse
 
-| Datenbank | Verwendung |
+- Rund 75 % der Kunden sind zwischen 30 und 59 Jahre alt.
+- Die Altersgruppe von 40 bis 49 Jahren ist am stärksten vertreten.
+- Die durchschnittliche Anzahl der Ladenkäufe liegt bei etwa 5,8.
+- Bei Webkäufen liegt der Durchschnitt bei etwa 4,1 und bei Katalogkäufen bei etwa 2,7.
+- Wein und Fleisch gehören zu den ausgabenstärksten Produktgruppen.
+
+## 7. Feature Engineering und Modellierung
+
+Für die Modellierung wurden zusätzliche Merkmale erstellt:
+
+- `age`: Kundenalter, berechnet anhand des Geburtsjahres.
+- `total_spending`: Summe der sechs Ausgabenkategorien.
+
+Insgesamt wurden zwölf Eingangsmerkmale verwendet.
+
+**Numerische Merkmale:**
+
+- `age`
+- `income`
+- `kidhome`
+- `teenhome`
+- `recency`
+- `num_deals`
+- `num_web`
+- `num_catalog`
+- `num_store`
+- `web_visits_month`
+
+**Kategoriale Merkmale:**
+
+- `education`
+- `marital_status`
+
+Die sechs ursprünglichen Ausgabenkategorien wurden nicht als Eingangsmerkmale für die Vorhersage der Gesamtausgaben verwendet, um Target Leakage zu vermeiden.
+
+### 7.1 Klassifikation – Marketingkampagnen
+
+**Ziel:** Vorhersage, ob ein Kunde eine Marketingkampagne annimmt.
+
+**Verwendetes Modell:** `RandomForestClassifier`
+
+Das Modell wurde mit Trainings- und Testdaten entwickelt und anhand verschiedener Klassifikationsmetriken bewertet.
+
+| Kennzahl | Ergebnis |
+|---|---:|
+| Accuracy | 84,38 % |
+| Precision | 48,39 % |
+| Recall | 67,16 % |
+| F1-Score | 56,25 % |
+| ROC-AUC | 88,14 % |
+
+**Interpretation:**
+
+Der ROC-AUC-Wert von 0,8814 zeigt eine gute Fähigkeit des Modells, zwischen Kunden mit und ohne positive Kampagnenreaktion zu unterscheiden.
+
+Die Precision von 48,39 % zeigt jedoch, dass ein Teil der positiven Vorhersagen falsch ist. Deshalb sollte das Modell als Unterstützung bei der Zielgruppenauswahl eingesetzt werden. Die Vorhersagen sollten vor einer Kampagne auch unter wirtschaftlichen Gesichtspunkten bewertet werden.
+
+### 7.2 Clustering – Kundensegmentierung
+
+**Ziel:** Identifikation unterschiedlicher Kundensegmente anhand ihrer Eigenschaften und ihres Kaufverhaltens.
+
+**Verwendetes Modell:** `KMeans` mit zwei Clustern.
+
+| Kennzahl | Ergebnis |
+|---|---:|
+| Anzahl der Cluster | 2 |
+| Anzahl der Kunden | 2.240 |
+| Cluster 0 | 1.106 |
+| Cluster 1 | 1.134 |
+| Silhouette Score | 0,2225 |
+
+**Interpretation:**
+
+Die Kunden verteilen sich relativ gleichmäßig auf beide Cluster. Der Silhouette Score von 0,2225 zeigt jedoch, dass die Trennung zwischen den Segmenten begrenzt ist.
+
+Die Cluster können als erste Grundlage für eine zielgruppenspezifische Marketingstrategie dienen. Ihre Eigenschaften sollten anhand der jeweiligen Kundenmerkmale interpretiert werden.
+
+### 7.3 Regression – Schätzung der Kundenausgaben
+
+**Ziel:** Schätzung der gesamten Kundenausgaben (`total_spending`) anhand ausgewählter Kundenmerkmale.
+
+**Verglichene Modelle:**
+
+- Linear Regression
+- Random Forest Regressor
+
+Die sechs einzelnen Ausgabenspalten wurden nicht als Eingangsvariablen verwendet, um Target Leakage zu vermeiden.
+
+**Ergebnisse der finalen API-Modellbewertung:**
+
+| Kennzahl | Ergebnis |
+|---|---:|
+| R² | 0,8777 |
+| MAE | 117,04 |
+| RMSE | 208,51 |
+
+**Interpretation:**
+
+Das Random-Forest-Regressionsmodell erreicht einen R²-Wert von 0,8777. Damit erklärt es rund 87,77 % der Variation der Gesamtausgaben im ausgewerteten Testdatensatz.
+
+Der durchschnittliche absolute Vorhersagefehler beträgt 117,04 monetäre Einheiten. Der RMSE von 208,51 weist auf größere einzelne Vorhersagefehler hin.
+
+### 7.4 KNIME – Visuelle Datenverarbeitung und Regression
+
+Neben der Python-Implementierung wurde die Regressionsanalyse mit der KNIME Analytics Platform umgesetzt.
+
+Ziel war es, ausgewählte Machine-Learning-Modelle visuell aufzubauen, ihre Ergebnisse zu bewerten und mit den Python-Modellen zu vergleichen.
+
+**Technologien und Arbeitsumgebung:**
+
+- KNIME Analytics Platform
+- CSV-Datenimport
+- Visuelle Workflow-Modellierung
+- Lineare Regression
+- Random Forest Regression
+- Modellbewertung und Ergebnisvergleich
+
+#### 7.4.1 Datenimport und Datenprüfung
+
+Als Grundlage diente die vorbereitete Datei:
+
+`Marktkampagne_train_test_sortiert.csv`
+
+Die Datei enthält:
+
+- 2.240 Datensätze
+- 28 Spalten
+- 27 ursprüngliche Variablen und die berechnete Zielvariable `Gesamtausgaben`
+
+Vor der Modellierung wurden die Datenstruktur, die Spalten und die Zielvariable kontrolliert.
+
+#### 7.4.2 Trainings- und Testdaten
+
+Für die KNIME-Auswertung wurde die bereits festgelegte Aufteilung der Daten verwendet.
+
+| Datensatz | Anzahl | Anteil |
+|---|---:|---:|
+| Trainingsdaten | 1.792 | 80 % |
+| Testdaten | 448 | 20 % |
+| Gesamt | 2.240 | 100 % |
+
+Dadurch konnten die Modelle anhand derselben vorbereiteten Datenbasis ausgewertet werden.
+
+#### 7.4.3 Umsetzung der Regressionsmodelle
+
+In KNIME wurden zwei Regressionsansätze umgesetzt:
+
+**1. Lineare Regression**
+
+Die lineare Regression dient als Vergleichsmodell. Sie untersucht den linearen Zusammenhang zwischen den verwendeten Eingangsmerkmalen und den Gesamtausgaben.
+
+**2. Random Forest Regression**
+
+Der Random-Forest-Regressor kombiniert mehrere Entscheidungsbäume. Dadurch können auch komplexere Zusammenhänge zwischen Kundenmerkmalen und Gesamtausgaben modelliert werden.
+
+#### 7.4.4 Modellbewertung
+
+Die beiden Modelle wurden anhand der folgenden Kennzahlen bewertet:
+
+| Kennzahl | Bedeutung |
 |---|---|
-| `marktkampagne_db` | Hauptdatenbank für die Anwendung |
-| `marktkampagne_test_db` | Separate Testdatenbank für automatisierte Tests |
+| R² | Anteil der erklärten Varianz |
+| MAE | Durchschnittlicher absoluter Vorhersagefehler |
+| RMSE | Wurzel des mittleren quadratischen Vorhersagefehlers |
 
-Die Datenbanken enthalten folgende Tabellen:
+Ein höherer R²-Wert sowie niedrigere MAE- und RMSE-Werte sprechen für eine bessere Vorhersageleistung.
 
-| Tabelle | Beschreibung |
-|---|---|
-| `customers` | Speicherung der Kundendaten |
-| `predictions` | Speicherung der berechneten Vorhersagen |
+#### 7.4.5 KNIME-Workflow
 
-Die Tabelle `predictions` enthält unter anderem folgende Spalten:
+Der KNIME-Workflow umfasst den Import der vorbereiteten Daten, die Modellierung und die Bewertung der Vorhersagen.
 
-- `id`: Eindeutige ID der gespeicherten Vorhersage.
-- `customer_id`: Zugehörige Kunden-ID (Fremdschlüssel zu `customers.customer_id`).
-- `model_type`: Art des verwendeten Modells.
-- `result`: Vorhersageergebnis im JSON-Format.
-- `created_at`: Zeitpunkt der Speicherung.
+```mermaid
+flowchart TD
+    A["CSV Reader<br/>Marktkampagne_train_test_sortiert.csv"]
+    B["Datenprüfung<br/>2.240 Datensätze · 28 Spalten"]
+    C["Vorbereitete Trainings- und Testdaten<br/>80 % / 20 %"]
+    D["Lineare Regression"]
+    E["Random Forest Regression"]
+    F["Modellbewertung<br/>R² · MAE · RMSE"]
+    G["Ergebnisvergleich<br/>Python vs. KNIME"]
 
-#### Datenbank initialisieren und Kundendaten importieren
-
-Nach der Konfiguration der MySQL-Verbindung können die Datenbanktabellen erstellt und die Kundendaten importiert werden.
-
-**1. Datenbanktabellen erstellen**
-
-```powershell
-.\.venv\Scripts\python.exe create_tables.py
+    A --> B --> C
+    C --> D
+    C --> E
+    D --> F
+    E --> F
+    F --> G
 ```
 
-**2. Kundendaten importieren**
+#### 7.4.6 Vergleich der Python- und KNIME-Ergebnisse
 
-Die Datei `Marktkampagne.csv` muss zuvor im Verzeichnis `data/` abgelegt werden.
+Die Ergebnisse der beiden Werkzeuge wurden gegenübergestellt:
 
-```powershell
-.\.venv\Scripts\python.exe import_customers.py
+| Modell | Tool | R² | MAE | RMSE |
+|---|---|---:|---:|---:|
+| Lineare Regression | Python | 0,7707 | 193,08 | 285,54 |
+| Lineare Regression | KNIME | 0,7695 | 192,05 | 286,56 |
+| Random Forest | Python | 0,8773 | 117,34 | 208,89 |
+| Random Forest | KNIME | 0,8788 | 115,94 | 207,55 |
+
+#### 7.4.7 Bewertung der Ergebnisse
+
+Der Random-Forest-Regressor erzielt sowohl in Python als auch in KNIME die besten Ergebnisse.
+
+Im direkten Vergleich erreicht KNIME für den Random Forest einen R²-Wert von 0,8788 und einen RMSE von 207,55. Damit sind die Ergebnisse in dieser Auswertung leicht besser als die Python-Ergebnisse.
+
+Auch die lineare Regression liefert in beiden Werkzeugen ähnliche Kennzahlen.
+
+**Erkenntnisse aus dem Vergleich:**
+
+- Beide Werkzeuge liefern vergleichbare Ergebnisse.
+- Random Forest erzielt eine bessere Vorhersageleistung als die lineare Regression.
+- KNIME ermöglicht eine visuelle Umsetzung und Bewertung der Regressionsmodelle.
+- Python bietet zusätzliche Möglichkeiten zur Programmierung, Datenanalyse und Integration in technische Anwendungen.
+
+**Hinweis:** Die Vergleichswerte aus diesem Abschnitt stammen aus einer separaten Python-KNIME-Auswertung. Sie sind nicht mit den Kennzahlen der finalen API-Modellbewertung aus Abschnitt 7.3 gleichzusetzen.
+
+## 8. Handlungsempfehlungen
+
+Aus den Analyseergebnissen lassen sich drei zentrale Maßnahmen ableiten:
+
+1. **Kundenbindung stärken:** Kunden des Clusters 1 mit personalisierten Angeboten und passenden Produktempfehlungen ansprechen.
+
+2. **Kampagnen gezielter planen:** Das Klassifikationsmodell zur Vorauswahl potenzieller Kunden nutzen. Dabei sollten Fehlalarme und Kampagnenkosten berücksichtigt werden.
+
+3. **Kunden reaktivieren:** Für Kunden des Clusters 0 geeignete Einstiegs- und Reaktivierungsangebote testen.
+
+**Vorschlag:** Eine Pilotkampagne mit ausgewählten Kundengruppen durchführen und die Wirkung anhand klarer Kennzahlen wie Kampagnenannahme, Kaufhäufigkeit und Umsatzbeitrag evaluieren.
+
+## 9. FastAPI – Bereitstellung der Machine-Learning-Modelle
+
+Die trainierten Python-Modelle werden über eine REST-API mit FastAPI bereitgestellt.
+
+Die API ermöglicht Einzelvorhersagen, kombinierte Vorhersagen und Batch-Vorhersagen.
+
+### 9.1 Projektkomponenten
+
+- `train.py`: Training der drei Machine-Learning-Modelle.
+- `app/features.py`: Definition und Verwaltung der Modellmerkmale.
+- `app/main.py`: Implementierung der FastAPI-Endpunkte.
+- `models/`: Speicherung der trainierten Modelle.
+- `models/metrics.json`: Speicherung der Evaluationsmetriken.
+
+### 9.2 Verfügbare API-Endpunkte
+
+| Methode | Endpunkt | Funktion |
+|---|---|---|
+| GET | `/health` | Überprüfung des API- und Modellstatus |
+| GET | `/metrics` | Abruf der Modellkennzahlen |
+| POST | `/predict/campaign` | Vorhersage der Kampagnenannahme |
+| POST | `/predict/cluster` | Zuordnung zu einem Kundensegment |
+| POST | `/predict/spending` | Schätzung der Gesamtausgaben |
+| POST | `/predict/all` | Alle drei Vorhersagen für einen Kunden |
+| POST | `/predict/batch` | Alle drei Vorhersagen für mehrere Kunden |
+
+### 9.3 API starten
+
+Die folgenden Befehle werden im API-Projektverzeichnis `marktkampagne_api/` ausgeführt.
+
+**Schritt 1: Virtuelle Umgebung erstellen**
+
+```bash
+python -m venv .venv
 ```
 
-**Wichtiger Hinweis:** Beim Import werden zunächst alle vorhandenen Datensätze der Tabelle `customers` gelöscht und anschließend durch die Kundendaten aus der CSV-Datei ersetzt.
+**Schritt 2: Virtuelle Umgebung aktivieren (Windows)**
 
-### 8.2 Speicherung der Vorhersagen
+```bash
+.venv\Scripts\activate
+```
 
-Nach einer erfolgreichen Vorhersage werden die Ergebnisse in der Tabelle `predictions` gespeichert.
+**Schritt 3: Abhängigkeiten installieren**
 
-Die drei Modelltypen sind:
+```bash
+pip install -r requirements.txt
+```
 
-| Modelltyp | Ergebnis |
-|---|---|
-| `campaign` | Kampagnenannahme und Wahrscheinlichkeit |
-| `cluster` | Zugehöriges Kundensegment |
-| `spending` | Geschätzte Gesamtausgaben |
+**Schritt 4: Modelle trainieren**
 
-**Beispiel eines gespeicherten Ergebnisses:**
+```bash
+python train.py
+```
+
+Die trainierten Modelle und ihre Kennzahlen werden im Ordner `models/` gespeichert.
+
+**Schritt 5: API starten**
+
+```bash
+python -m uvicorn app.main:app --reload
+```
+
+### 9.4 Interaktive API-Dokumentation
+
+Nach dem Start ist die API unter folgenden Adressen erreichbar:
+
+- **Swagger UI:** http://127.0.0.1:8000/docs
+- **API-Status:** http://127.0.0.1:8000/health
+- **Modellkennzahlen:** http://127.0.0.1:8000/metrics
+
+## 10. API-Tests und Validierung
+
+Die API wurde über Swagger UI getestet.
+
+**Bestätigte Testergebnisse:**
+
+| Endpunkt | HTTP-Status | Ergebnis |
+|---|---:|---|
+| `GET /health` | 200 | Erfolgreich |
+| `GET /metrics` | 200 | Erfolgreich |
+| `POST /predict/campaign` | 200 | Erfolgreich |
+| `POST /predict/cluster` | 200 | Erfolgreich |
+| `POST /predict/batch` | 200 | Erfolgreich |
+
+Die Endpunkte `POST /predict/spending` und `POST /predict/all` sind implementiert. Ihre individuellen Testergebnisse müssen noch separat bestätigt werden.
+
+**Ergebnis des Health-Checks:**
 
 ```json
 {
-    "model": "RandomForestClassifier",
-    "probability": 0.0818,
-    "accepts_campaign": false
+    "status": "ok",
+    "models": {
+        "classification": true,
+        "clustering": true,
+        "regression": true
+    }
 }
 ```
 
-Die gespeicherten Ergebnisse können über die GET-Endpunkte `/predictions` und `/predictions/{prediction_id}` abgerufen werden.
+Der Health-Check bestätigt, dass alle drei Machine-Learning-Modelle erfolgreich geladen wurden.
 
-### 8.3 Trennung von Produktions- und Testdatenbank
+**Beispiel einer Batch-Vorhersage:**
 
-Für die Anwendung und die automatisierten Tests werden getrennte Datenbanken verwendet:
+Die API kann mehrere Kunden gleichzeitig verarbeiten und liefert für jeden Kunden:
 
-- `marktkampagne_db`: Hauptdatenbank mit den Kundendaten und den gespeicherten Vorhersagen.
-- `marktkampagne_test_db`: Separate Testdatenbank für automatisierte Tests.
+- die vorhergesagte Kampagnenannahme und deren Wahrscheinlichkeit,
+- die zugehörige Kundensegmentierung,
+- die geschätzten Gesamtausgaben.
 
-Dadurch bleiben die ursprünglichen Kundendaten während der Tests geschützt.
+## 11. Grenzen der Analyse
 
-Die Testdatenbank kann nach einem Testlauf leer sein, wenn die Testdaten während der Tests wieder bereinigt werden. Das ist kein Fehler.
+Bei der Interpretation der Ergebnisse müssen einige Einschränkungen berücksichtigt werden:
 
-### 8.4 Datenbankverbindung im lokalen Betrieb und mit Docker
+- Die Analyse basiert auf einem Datensatz mit 2.240 Kunden.
+- Die Precision des Klassifikationsmodells ist noch verbesserungsfähig.
+- Die Trennung der Kundensegmente durch K-Means ist begrenzt.
+- Die Regressionsergebnisse beziehen sich auf die im Datensatz verwendeten monetären Einheiten.
+- Nicht erfasste Faktoren können das tatsächliche Kaufverhalten beeinflussen.
+- Die Modellleistung kann sich bei neuen Kundendaten verändern.
+- Die Ergebnisse zeigen statistische Zusammenhänge, aber keine kausalen Wirkungen.
+- Die Regression schätzt Kundenausgaben und stellt keine zeitliche Umsatzprognose dar.
+- Die Python-KNIME-Vergleichswerte können aufgrund unterschiedlicher Implementierungen und Modellkonfigurationen leicht voneinander abweichen.
 
-Die Datenbankverbindung wird über Umgebungsvariablen konfiguriert.
+## 12. Fazit und nächste Schritte
 
-**Lokaler Betrieb:**
+Das Projekt zeigt, wie Data Science und Machine Learning zur Analyse des Kundenverhaltens und zur Unterstützung von Marketingentscheidungen eingesetzt werden können.
 
-```text
-DB_HOST=localhost
-DB_PORT=3306
-DB_NAME=marktkampagne_db
-```
+Durch die Kombination aus explorativer Datenanalyse, Klassifikation, Clustering und Regression konnten unterschiedliche Kundenmerkmale untersucht, Kundensegmente identifiziert und Gesamtausgaben geschätzt werden.
 
-**Docker-Betrieb:**
+Die zusätzliche Umsetzung der Regressionsmodelle mit KNIME ermöglichte einen direkten Vergleich zwischen programmierter und visueller Machine-Learning-Modellierung. Die Ergebnisse zeigen, dass beide Werkzeuge in dieser Auswertung eine vergleichbare Vorhersagequalität erreichen.
 
-```text
-DB_HOST=host.docker.internal
-DB_PORT=3306
-DB_NAME=marktkampagne_db
-```
+Mit FastAPI wurden die trainierten Python-Modelle zusätzlich als REST-API bereitgestellt. Die bestätigten API-Tests zeigen, dass die Modelle erfolgreich geladen werden und Vorhersagen über Swagger UI bereitstellen können.
 
-`host.docker.internal` ermöglicht dem Docker-Container, den MySQL-Server auf dem Windows-Host zu erreichen.
+**Nächste Schritte:**
 
-Die übrigen Zugangsdaten (`DB_USER` und `DB_PASSWORD`) müssen ebenfalls korrekt gesetzt sein.
+- Klassifikationsmodell weiter optimieren.
+- Kundensegmente genauer untersuchen.
+- Pilotkampagnen mit ausgewählten Kundengruppen durchführen.
+- Ergebnisse anhand von Kampagnenannahme, Kaufhäufigkeit und Umsatzbeitrag messen.
+- Modellleistung regelmäßig mit neuen Daten überprüfen.
 
-### 8.5 Datenbankkontrolle
+Damit verbindet das Projekt Datenaufbereitung, explorative Analyse, Machine Learning, visuelle Modellierung mit KNIME, Modellbewertung und die praktische Bereitstellung von Prognosemodellen.
 
-Die MySQL-Datenbank kann mit MySQL Workbench kontrolliert werden. Dazu gehören die Überprüfung der Kundendaten, der gespeicherten Vorhersagen und der Testdatenbank.
+---
 
-Die entsprechenden SQL-Abfragen zur Datenbankkontrolle sind in der [Betriebsdokumentation](docs/BETRIEB.md#datenbankkontrolle-mit-mysql-workbench) zusammengefasst.
+**Technologien:** Python · Pandas · NumPy · Matplotlib · Seaborn · Scikit-learn · Joblib · FastAPI · Uvicorn · Jupyter Notebook · KNIME Analytics Platform
 
-Die Testdatenbank enthält die Tabellen `customers` und `predictions`. Die Testdaten werden im Rahmen der automatisierten Tests bereinigt.
-
-### 8.6 Nachweis der Datenbankspeicherung
-
-Bei der Kontrolle am 08.12.2026 wurde die Speicherung der Vorhersagen in der Hauptdatenbank überprüft.
-
-Die letzten drei überprüften Einträge gehörten zum Kunden mit der ID `5524`:
-
-| ID | Modelltyp | Ergebnis |
-|---:|---|---|
-| 191 | campaign | Wahrscheinlichkeit 0,0818; Kampagne nicht angenommen |
-| 192 | cluster | Cluster 1 |
-| 193 | spending | Geschätzte Ausgaben: 274,71 |
-
-Damit wurde die Speicherung der Ergebnisse aus Klassifikation, Clustering und Regression in MySQL überprüft.
-
-*Hinweis: Die IDs und die Anzahl der gespeicherten Vorhersagen sind zeitabhängige Kontrollwerte und können sich durch weitere API-Aufrufe ändern.*
-
-## 9. Automatisierte Tests
-
-Die API wurde mit **Pytest** getestet.
-
-Die Tests überprüfen unter anderem:
-
-- Verfügbarkeit der API
-- Funktion der drei Machine-Learning-Modelle
-- Einzel- und Batch-Vorhersagen
-- Eingabevalidierung
-- Abruf gespeicherter Vorhersagen
-- Abruf der Modellkennzahlen
-- Fehlerbehandlung bei fehlenden Modellen
-- Datenbankverbindung und Datenbanksitzungen
-- Fehlerbehandlung beim Speichern von Vorhersagen
-- Verhalten bei fehlendem Datenbankpasswort
-
-### 9.1 Testdatenbank konfigurieren
-
-Für die automatisierten Tests wird ausschließlich die Datenbank `marktkampagne_test_db` verwendet.
-
-Die Testkonfiguration benötigt folgende Umgebungsvariablen:
-
-| Variable | Beschreibung | Beispiel |
-|---|---|---|
-| `TEST_DB_USER` | MySQL-Testbenutzer | `marktkampagne_test` |
-| `TEST_DB_PASSWORD` | Passwort des Testbenutzers | Eigenes Passwort |
-| `TEST_DB_HOST` | MySQL-Serveradresse | `localhost` |
-| `TEST_DB_PORT` | MySQL-Port | `3306` |
-| `TEST_DB_NAME` | Name der Testdatenbank | `marktkampagne_test_db` |
-
-**Beispiel für PowerShell unter Windows:**
-
-```powershell
-$env:TEST_DB_USER = "marktkampagne_test"
-$env:TEST_DB_HOST = "localhost"
-$env:TEST_DB_PORT = "3306"
-$env:TEST_DB_NAME = "marktkampagne_test_db"
-
-$securePassword = Read-Host "Passwort der Testdatenbank" -AsSecureString
-$env:TEST_DB_PASSWORD = [System.Net.NetworkCredential]::new("", $securePassword).Password
-```
-
-Der Testbenutzer sollte nur die erforderlichen Berechtigungen auf `marktkampagne_test_db` besitzen.
-
-**Wichtig:** `TEST_DB_NAME` muss exakt `marktkampagne_test_db` lauten. Die Testkonfiguration verhindert damit, dass Pytest versehentlich auf der Hauptdatenbank ausgeführt wird.
-
-### 9.2 Tests ausführen
-
-Alle automatisierten Tests starten:
-
-```powershell
-.\.venv\Scripts\python.exe -m pytest -v
-```
-
-### 9.3 Testergebnisse
-
-**Letzter erfolgreicher Testlauf am 15.12.2026:**
-
-| Kennzahl | Ergebnis |
-|---|---:|
-| Erfolgreiche Tests | 27 |
-| Fehlgeschlagene Tests | 0 |
-| Warnungen | 1 |
-
-Alle 27 automatisierten Tests wurden erfolgreich ausgeführt.
-
-Die Tests überprüfen unter anderem die API-Endpunkte, die Machine-Learning-Modelle, die Datenbankfunktionen sowie die Fehlerbehandlung.
-
-Zusätzlich wurden drei Tests für den neuen Endpunkt `/cluster/stats` integriert:
-
-- Erfolgreicher Abruf der statistischen Analysen (HTTP 200).
-- Fehlerbehandlung bei fehlender JSON-Datei (HTTP 404).
-- Fehlerbehandlung bei ungültigem JSON-Inhalt (HTTP 500).
-
-Die angezeigte Deprecation-Warnung betrifft die Verwendung von `httpx` mit `starlette.testclient`. Sie führte nicht zu fehlgeschlagenen Tests.
-
-Die Tests verwenden die separate MySQL-Testdatenbank `marktkampagne_test_db`. Die Testdaten werden im Rahmen der Tests bereinigt.
-
-Die Hauptdatenbank `marktkampagne_db` mit den Kundendaten blieb dabei erhalten.
-
-## 10. Docker: Containerisierung und Bereitstellung
-
-Die Marktkampagne-Anwendung besteht aus zwei Docker-Services:
-
-- **API:** FastAPI mit den drei Machine-Learning-Modellen und MySQL-Anbindung.
-- **Benutzeroberfläche:** Streamlit für Prognosen, Batch-Analysen und Ergebnisvisualisierungen.
-
-Beide Services werden über Docker Compose verwaltet. Die MySQL-Datenbank läuft auf dem Windows-Host und wird über `host.docker.internal` angesprochen.
-
-### 10.1 Docker-Architektur
-
-| Komponente | Konfiguration |
-|---|---|
-| Compose-Service | `api` |
-| API-Image | `marktkampagne-api:latest` |
-| API-Port | `8000` |
-| Compose-Service | `streamlit` |
-| Streamlit-Image | `marktkampagne-streamlit:latest` |
-| Streamlit-Port | `8501` |
-| API-Arbeitsverzeichnis | `/srv` |
-| Python-Version in den Containern | `3.12` |
-| Datenbank | MySQL auf dem Windows-Host |
-| Datenbankverbindung | `host.docker.internal` |
-
-Die Streamlit-Oberfläche kommuniziert innerhalb des Docker-Compose-Netzwerks mit der API über `http://api:8000`.
-
-Der Streamlit-Service wartet mit `depends_on` auf den erfolgreichen Health-Check der API.
-
-### 10.2 Umgebungsvariablen konfigurieren
-
-Im Projektverzeichnis muss eine Datei `.env` vorhanden sein.
-
-Falls noch keine `.env` existiert, kann sie aus der Beispielkonfiguration erstellt werden:
-
-```powershell
-Copy-Item .env.example .env
-```
-
-Anschließend die Datei `.env` öffnen und die Datenbankverbindung konfigurieren:
-
-| Variable | Beschreibung |
-|---|---|
-| `DB_USER` | MySQL-Benutzer mit Zugriff auf die Hauptdatenbank |
-| `DB_PASSWORD` | Passwort dieses MySQL-Benutzers |
-| `DB_NAME` | Name der Hauptdatenbank: `marktkampagne_db` |
-| `DB_PORT` | MySQL-Port, normalerweise `3306` |
-
-**Wichtig:**
-
-- Das Passwort muss in `.env` eingetragen werden.
-- Die Datei `.env` darf nicht in Git eingecheckt oder veröffentlicht werden.
-- `.env.example` darf ausschließlich Beispielwerte bzw. Platzhalter enthalten.
-- Der konfigurierte MySQL-Benutzer benötigt die erforderlichen Berechtigungen auf `marktkampagne_db`.
-- Die Compose-Konfiguration verwendet `host.docker.internal`, um den MySQL-Server auf Windows zu erreichen.
-
-### 10.3 Docker-Images erstellen und Services starten
-
-Im Projektverzeichnis ausführen:
-
-```powershell
-docker compose up -d --build
-```
-
-Docker Compose erstellt bei Bedarf beide Images und startet anschließend die Services.
-
-Die Option `-d` startet die Container im Hintergrund.
-
-**Status der Services anzeigen:**
-
-```powershell
-docker compose ps
-```
-
-Erwartete Services:
-
-- `api`
-- `streamlit`
-
-Der API-Service sollte den Status `healthy` erreichen. Anschließend kann Streamlit starten.
-
-**Images anzeigen:**
-
-```powershell
-docker images
-```
-
-### 10.4 Docker-Betrieb und Kontrolle
-
-Die Anwendung kann gemeinsam mit Docker Compose gestartet und verwaltet werden. Dazu gehören die Kontrolle der Container, die Überprüfung der API und der Streamlit-Oberfläche sowie die Anzeige der Logs.
-
-Die detaillierten Docker-Befehle für Start, Stopp, Neustart, Fehleranalyse und den alternativen Einzelstart der API sind in der [Betriebsdokumentation](docs/BETRIEB.md#docker-betrieb) beschrieben.
-
-**Erreichbare Anwendungen:**
-
-| Adresse | Funktion |
-|---|---|
-| http://127.0.0.1:8000/docs | Interaktive Swagger-Dokumentation |
-| http://127.0.0.1:8000/health | API- und Modellstatus |
-| http://127.0.0.1:8000/metrics | Modellkennzahlen |
-| http://127.0.0.1:8000/cluster/stats | Statistische Clusteranalysen |
-| http://127.0.0.1:8000/feature-importance | Feature Importance |
-| http://127.0.0.1:8000/gains | Kumulative Gains-Kurve und Lift-Analyse |
-| http://127.0.0.1:8501 | Streamlit-Benutzeroberfläche |
-
-Die entsprechenden SQL-Abfragen zur Datenbankkontrolle sind in der [Betriebsdokumentation](docs/BETRIEB.md#datenbankkontrolle-mit-mysql-workbench) zusammengefasst.
-
-## 11. Projektstatus, Ergebnisse und geschäftlicher Mehrwert
-
-Die Marktkampagne-Anwendung wurde entwickelt, getestet und mit Docker Compose containerisiert. Sie verbindet drei Machine-Learning-Modelle mit einer FastAPI-REST-Schnittstelle, einer interaktiven Streamlit-Oberfläche und einer MySQL-Datenbank.
-
-### 11.1 Geschäftliche Erkenntnisse – Kundencluster
-
-Die K-Means-Analyse segmentiert 2.240 Kunden anhand von 12 demografischen und verhaltensbezogenen Merkmalen in zwei Cluster.
-
-| Kennzahl | Cluster 0 – Hoher Kundenwert | Cluster 1 – Digitales Potenzial |
-|---|---:|---:|
-| Kundenanzahl | 1.110 | 1.130 |
-| Durchschnittsalter | 46,86 Jahre | 41,43 Jahre |
-| Durchschnittliches Einkommen | 68.710,88 | 35.454,06 |
-| Durchschnittliche Gesamtausgaben | 1.075,50 | 144,41 |
-| Webbesuche pro Monat | 3,94 | 6,67 |
-| Katalogkäufe | 4,68 | 0,68 |
-| Ladenkäufe | 8,15 | 3,47 |
-
-**Handlungsempfehlungen:**
-
-- **Cluster 0:** Kundenbindung durch gezielte Angebote über Katalog- und Filialkanäle testen; dabei Kontaktkosten und das Risiko unnötiger Ansprache bereits aktiver Kunden berücksichtigen.
-- **Cluster 1:** Digitale Angebote zur Verbesserung der Kaufkonversion testen; dabei die hohen Webbesuche bei gleichzeitig niedrigen Ausgaben und das Risiko ausbleibender Käufe beobachten.
-
-Die Cluster beschreiben unterschiedliche Kundenprofile. Sie stellen keine kausalen Erklärungen für das Kaufverhalten dar.
-
-### 11.2 Feature Importance – wichtigste Modellmerkmale
-
-Die Feature Importance des Random-Forest-Klassifikationsmodells bewertet die relative Bedeutung der 17 Eingangsvariablen für die Vorhersage der Kampagnenannahme.
-
-Die fünf wichtigsten Variablen sind:
-
-| Rang | Variable | Relative Wichtigkeit |
-|---:|---|---:|
-| 1 | Recency | 15,04 % |
-| 2 | Income | 11,29 % |
-| 3 | Num_Catalog | 8,88 % |
-| 4 | Num_Web | 7,98 % |
-| 5 | Kampagne_5_Akzeptiert | 7,79 % |
-
-Die fünf Kampagnenvariablen gehören zu den zusätzlichen Eingangsmerkmalen des Klassifikationsmodells. Sie beschreiben frühere Kampagnenannahmen und werden nicht für das Clustering oder die Ausgabenregression verwendet.
-
-Die Werte basieren auf aggregierten Feature-Importances des Random-Forest-Modells. Sie zeigen relative Modellbeiträge, aber weder die Richtung eines Zusammenhangs noch einen kausalen Einfluss.
-
-### 11.3 Kampagnen-Ranking – Gains und Lift
-
-Für die Bewertung des Kunden-Rankings wurden die vorhergesagten Annahmewahrscheinlichkeiten auf dem separaten Testdatensatz absteigend sortiert.
-
-**Ergebnis:** Durch die gezielte Ansprache der 20 % am höchsten bewerteten Kunden werden 68,42 % der tatsächlichen Kampagnenannahmen im Testdatensatz erfasst.
-
-| Zielgruppe | Kunden im Test | Erfasste Annahmen | Anteil erfasster Annahmen | Lift |
-|---|---:|---:|---:|---:|
-| Top 10 % | 45 | 33 | 57,89 % | 5,76 |
-| Top 20 % | 90 | 39 | 68,42 % | 3,41 |
-| Top 30 % | 135 | 47 | 82,46 % | 2,74 |
-| Top 50 % | 224 | 53 | 92,98 % | 1,86 |
-
-Der Testdatensatz umfasst 448 Kunden mit 57 tatsächlichen Kampagnenannahmen. Die Basisrate beträgt 12,72 %. Der Lift vergleicht die Annahmequote der ausgewählten Kundengruppe mit dieser Basisrate.
-
-Das Ranking dient der Priorisierung von Kundenkontakten. Eine hohe vorhergesagte Wahrscheinlichkeit ist keine Garantie für eine tatsächliche Annahme.
-
-### 11.4 Modellbewertung
-
-**Klassifikation – RandomForestClassifier**
-
-- Accuracy: 81,92 %
-- Precision: 38,46 %
-- Recall: 70,18 %
-- F1-Score: 49,69 %
-- ROC-AUC: 88,16 %
-
-**Clustering – K-Means**
-
-- Kunden: 2.240
-- Cluster: 2
-- Silhouette Score: 0,2289
-
-**Regression – RandomForestRegressor**
-
-- R²: 0,7509
-- MAE: 203,80
-- RMSE: 292,18
-
-Die Klassifikation und Regression wurden mit einem gruppenbasierten Train-Test-Split (GroupShuffleSplit, 80/20) bewertet. Das Clustering wurde auf dem vollständigen Datensatz mit 2.240 Kunden durchgeführt und bewertet.
-
-### 11.5 Grenzen der Analyse
-
-- Die Analyse basiert auf einem Datensatz mit 2.240 Kunden. Die Übertragbarkeit auf andere Kundengruppen ist nicht automatisch gewährleistet.
-- Die zeitliche Aktualität der Kundendaten muss vor einem produktiven Kampagneneinsatz geprüft werden.
-- Cluster und Feature Importance zeigen Muster und statistische Zusammenhänge, aber keine Kausalität.
-- Die Gains- und Lift-Werte stammen aus einem historischen Testdatensatz mit 448 Kunden. Zukünftige Kampagnen können andere Ergebnisse liefern.
-- Die Clusterstabilität wurde durch Bootstrap-Resampling innerhalb desselben Datensatzes untersucht. Dies ersetzt keine externe Validierung.
-
-### 11.6 Technischer Status und Tests
-
-Folgende Funktionen wurden überprüft:
-
-- REST-API mit FastAPI
-- Interaktive Streamlit-Benutzeroberfläche
-- Drei integrierte Machine-Learning-Modelle
-- Individuelle Kundenprognosen
-- Batch-Prognosen mit CSV-Import
-- Speicherung und Abruf der Vorhersagen über MySQL
-- Kundenclusteranalyse mit statistischer Auswertung
-- Geschäftliche Erkenntnisse und Handlungsempfehlungen
-- Feature Importance mit 17 Eingangsvariablen
-- Modellbewertung und Gains-/Lift-Auswertung
-- Automatisierte API-Tests mit Pytest
-- Docker-Compose-Betrieb mit API und Streamlit
-
-**Testergebnis (15.12.2026):** 27 erfolgreiche Tests, 0 fehlgeschlagene Tests, 3 Warnungen.
-
-**Docker-Status:** Beide Services (API und Streamlit) wurden erfolgreich gebaut und gestartet. Die API wurde über den Health-Endpunkt überprüft.
-
-Das Projekt demonstriert praktische Kenntnisse in Data Science, Machine Learning, Kundenanalyse, statistischer Auswertung, REST-API-Entwicklung, relationalen Datenbanken und Containerisierung.
-
-## Autor
-
-**Mamadou Dian Diallo**
-
-Angehender Data Scientist | Data Science & Data Engineering
-
-- **GitHub:** [Dian026](https://github.com/Dian026)
-- **LinkedIn:** [Profil LinkedIn](https://www.linkedin.com/in/dian-diallo-data)
+**Projektbereiche:** Data Science · Machine Learning · Customer Analytics · Marketing Analytics · Regression · Klassifikation · Clustering · REST API
